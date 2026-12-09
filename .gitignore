@@ -1,0 +1,9 @@
+# local-only material (vendor drivers, third-party docs, private test tooling)
+/local/
+/Ozzy/
+/ns7/
+/NOTES-local.md
+# skin render scratch (Mixxx settings, screenshots, test tracks)
+skins/*/render/
+node_modules/
+__pycache__/
