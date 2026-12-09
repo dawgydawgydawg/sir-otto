@@ -194,6 +194,16 @@ check("instant doubles on a playing deck", reclone === 2 && getV(A, "LoadSelecte
   `double: clone=${reclone}; single on playing deck loads=${getV(A, "LoadSelectedTrack")}`);
 vals[A + "play"] = 0;
 
+// 12c. Serato cue colours: a newly set hot cue gets Serato's colour; cues that arrive with a track load keep theirs
+vals[G + "hotcue_5_color"] = 0x123456; vals[G + "hotcue_5_status"] = 0; run(2000, 0);
+setRaw(G, "hotcue_5_status", 1); run(600, 0);
+const newColor = getV(G, "hotcue_5_color");
+vals[G + "hotcue_6_color"] = 0x654321; vals[G + "hotcue_6_status"] = 0;
+setRaw(G, "duration", DUR + 1); setRaw(G, "hotcue_6_status", 1); run(600, 0);
+check("Serato cue colours", newColor === 0x1FAD26 && getV(G, "hotcue_6_color") === 0x654321,
+  `new cue 5 -> #${newColor.toString(16)} (want 1fad26), cue 6 loaded with a track keeps #${getV(G, "hotcue_6_color").toString(16)}`);
+setRaw(G, "duration", DUR);
+
 // 13. deck whose motor runs 1.7 % slower than the script assumes (DJ Soul Rebel's deck 1):
 // it must learn its own motor speed and then play at normal speed, not follow
 NS7S.TICKS_PER_COUNT[1] = 1384.5 / 0.983; d.calStart = NS7S.TICKS_PER_COUNT[1]; d.calReset();

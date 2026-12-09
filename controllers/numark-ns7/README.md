@@ -1,4 +1,4 @@
-# Numark NS7 (Serato style) for Mixxx 2.5 — v0.10
+# Numark NS7 (Serato style) for Mixxx 2.5 — v0.11
 
 Original Numark NS7 (USB 15e4:0071), 2 decks. Linux needs the Ozzy driver: [`docs/linux-setup.md`](../../docs/linux-setup.md).
 
@@ -31,6 +31,8 @@ Speed comes from the NS7's own timing clock (2,822,400 Hz) per encoder step, cal
   - paused elsewhere: sets the cue point there.
 - Hot cues held on a paused deck: same preview as Cue.
 - Delete + hot cue = clear it. Hot cue lights: red = set, white = playing.
+- New hot cues get Serato DJ Pro's colour for their number (1 red, 2 orange, 3 blue, 4 yellow, 5 green, 6 pink,
+  7 cyan, 8 purple); cues that come with a track keep their own colours. Turn off with `seratoCueColors`.
 - Loops: mode button switches auto (1/2/4/8 beats) and manual (in / out / auto loop / reloop); ½×, 2×, shift (moves the loop, or beat-jumps).
 - Pitch fader 14-bit with a small dead zone at 0 (light shows 0 %), range button 8/16/50 %, bend buttons. Keylock, sync, tap, reverse, bleep.
 
@@ -43,7 +45,7 @@ LOAD PREPARE adds to the Auto DJ queue (Mixxx's Prepare). A single LOAD never re
 a double LOAD re-syncs a playing double.
 
 ## Settings (top of the script)
-`invertPitchFader`, `pitchDeadZone`, `pitchRanges`, `motorOnAtStart`, `loadOnlyWhenStopped`,
+`seratoCueColors`, `invertPitchFader`, `pitchDeadZone`, `pitchRanges`, `motorOnAtStart`, `loadOnlyWhenStopped`,
 `TICKS_PER_COUNT` (per deck motor calibration), `FOLLOW_*`, `DRIFT_*`, `HOLD_GAIN`.
 
 ## Known gaps

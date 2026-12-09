@@ -21,7 +21,7 @@
 // Motor OFF: platter = jog (nudge) while playing, scrub while stopped.
 
 var NS7S = {};
-NS7S.VERSION = "0.10.1";
+NS7S.VERSION = "0.11";
 NS7S.DEBUG = true;              // diagnostic lines in Mixxx's log (mixxx.log)
 NS7S.log = function(d, what) {
     if (!NS7S.DEBUG) { return; }
@@ -40,6 +40,13 @@ NS7S.pitchDeadZone = 0.006;     // fraction of fader travel snapped to 0 %
 NS7S.pitchRanges = [0.08, 0.16, 0.50];
 NS7S.motorOnAtStart = true;     // decks start in vinyl (motor) mode
 NS7S.loadOnlyWhenStopped = true;
+
+// New hot cues get Serato DJ Pro's colour for their number (1 red, 2 orange,
+// 3 blue, 4 yellow, 5 green, 6 pink, 7 cyan, 8 purple), whatever Mixxx's
+// colour preference says. Cues loaded with a track keep their own colours.
+NS7S.seratoCueColors = true;
+NS7S.SERATO_CUE_COLORS = [0xC02626, 0xF8821A, 0x173BA2, 0xFAC313, 0x1FAD26, 0xCE359E, 0x1DBEBD, 0x6823B6];
+NS7S.CUE_LOAD_GRACE_MS = 1500;  // cue changes this close to a track load are the track's own cues
 
 // ---- constants -----------------------------------------------------------
 NS7S.ENCODER_WRAP = 128;
@@ -247,6 +254,17 @@ NS7S.Deck = function(index) {
     this.timer = engine.beginTimer(20, function() { self.platterIdle(); });
 };
 
+// a hot cue that appears while the track stays loaded was just set: colour it like Serato
+NS7S.Deck.prototype.onCueStatus = function(n, v) {
+    if (!NS7S.seratoCueColors || !v) { return; }
+    var self = this, g = this.group;
+    engine.beginTimer(400, function() {
+        if (Date.now() - (self.loadAt || 0) < NS7S.CUE_LOAD_GRACE_MS) { return; }
+        if (!engine.getValue(g, "hotcue_" + n + "_status")) { return; }
+        engine.setValue(g, "hotcue_" + n + "_color", NS7S.SERATO_CUE_COLORS[n - 1]);
+    }, true);
+};
+
 NS7S.Deck.prototype.connectLeds = function() {
     var self = this, o = this.out, g = this.group;
     NS7S.connect(g, "play_indicator", function(v) { NS7S.led(o.play, v ? NS7S.ON : NS7S.OFF); });
@@ -258,8 +276,14 @@ NS7S.Deck.prototype.connectLeds = function() {
         var rc = engine.makeConnection(g, k, function() { self.integrate(); });
         if (rc) { NS7S.connections.push(rc); }
     });
-    c = engine.makeConnection(g, "duration", function() { self.parkedAtCue = false; });
+    c = engine.makeConnection(g, "duration", function() { self.parkedAtCue = false; self.loadAt = Date.now(); });
     if (c) { NS7S.connections.push(c); }
+    c = engine.makeConnection(g, "track_loaded", function() { self.loadAt = Date.now(); });
+    if (c) { NS7S.connections.push(c); }
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach(function(n) {
+        var hc = engine.makeConnection(g, "hotcue_" + n + "_status", function(v) { self.onCueStatus(n, v); });
+        if (hc) { NS7S.connections.push(hc); }
+    });
     NS7S.connect(g, "cue_indicator", function(v) { NS7S.led(o.cue, v ? NS7S.ON : NS7S.OFF); });
     NS7S.connect(g, "sync_enabled", function(v) { NS7S.led(o.sync, v ? NS7S.ON : NS7S.OFF); });
     NS7S.connect(g, "keylock", function(v) { NS7S.led(o.keylock, v ? NS7S.ON : NS7S.OFF); });
@@ -872,6 +896,7 @@ NS7S.loadDeck = function(_ch, _ctl, value, status, group) {
         NS7S.loadTimer[i] = 0;
         var d = NS7S.deck(group);
         NS7S.log(d, "instant double");
+        d.loadAt = Date.now();
         engine.setValue(group, "CloneFromDeck", i === 0 ? 2 : 1);
         d.jumped();
         return;
@@ -879,6 +904,7 @@ NS7S.loadDeck = function(_ch, _ctl, value, status, group) {
     NS7S.loadTimer[i] = engine.beginTimer(NS7S.DOUBLE_PRESS_MS, function() {
         NS7S.loadTimer[i] = 0;
         if (NS7S.loadOnlyWhenStopped && engine.getValue(group, "play")) { return; }
+        NS7S.deck(group).loadAt = Date.now();
         engine.setValue(group, "LoadSelectedTrack", 1);
     }, true);
 };
