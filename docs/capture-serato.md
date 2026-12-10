@@ -76,3 +76,23 @@ Position test track on deck 1:
 20. Anything else you use at gigs that isn't above: do it once, slowly.
 
 Then drop the zip, plus a few words on what feels wrong in sir-otto today.
+
+## Checklist: Rane ONE (about 15 minutes)
+
+Same rules (deck 1, headphone cue on deck 1, don't touch gain/EQ/fader), position
+test track on deck 1. Start the capture **before** plugging the Rane ONE in.
+
+1. Steps 1–12 of the NS7 list (play/stop, hold, backspin, scratches, nudge, cue, hot
+   cues), done on the Rane ONE.
+2. Motor on/off (if your Serato shows the platter start/stop settings, change them
+   once and play/stop).
+3. Pitch: range, pitch fader top to bottom slowly while playing, back to 0.
+4. Each performance pad mode once (Hot Cue, Roll, Saved Loop, Sampler, and any
+   others you use): press each of the 8 pads, then each with Shift.
+5. Loops, instant doubles (double-tap LOAD), library knob and buttons, as in steps
+   16, 17 and 19 above.
+6. The FX section: each FX button on and off, each knob end to end, the FX
+   assign buttons, the beats knob.
+7. On the mixer: each EQ and filter knob end to end, crossfader end to end,
+   up-faders end to end (do these **last**, they change the level).
+8. Anything else you use at gigs, once, slowly.
