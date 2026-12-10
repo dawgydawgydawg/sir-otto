@@ -1,10 +1,10 @@
 #!/bin/sh
 # Install the sir-otto Mixxx launcher for the current user (no password needed):
-#   ~/.local/bin/sir-otto-mixxx                  the launcher
-#   ~/.local/share/sir-otto/sound-defaults/      starting sound setups per controller
+#   ~/.local/bin/sir-otto-mixxx                  the launcher (a link to this folder)
+#   ~/.local/share/sir-otto/sound-defaults       starting sound setups per controller (a link to defaults/)
 #   ~/.local/share/applications/org.mixxx.Mixxx.desktop
 #                                                makes the Mixxx menu entry / panel icon use the launcher
-# Run it again after updating the repo. Undo: sh install.sh --uninstall
+# Undo: sh install.sh --uninstall
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 bin="$HOME/.local/bin/sir-otto-mixxx"
@@ -17,9 +17,10 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
-mkdir -p "$HOME/.local/bin" "$share" "$HOME/.local/share/applications"
-install -m 755 "$here/sir-otto-mixxx" "$bin"
-cp "$here"/defaults/*.xml "$share/"
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/sir-otto" "$HOME/.local/share/applications"
+# links, not copies: updating this folder (git pull) updates the launcher; don't move the folder
+ln -sfn "$here/sir-otto-mixxx" "$bin"
+rm -rf "$share"; ln -sfn "$here/defaults" "$share"
 
 src=/usr/share/applications/org.mixxx.Mixxx.desktop
 [ -r "$src" ] || src=$(ls /var/lib/flatpak/exports/share/applications/org.mixxx.Mixxx.desktop 2>/dev/null || true)

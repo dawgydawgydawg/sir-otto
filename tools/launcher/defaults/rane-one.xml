@@ -1,7 +1,7 @@
 <!DOCTYPE SoundManagerConfig>
-<SoundManagerConfig sync_buffers="2" deck_count="2" force_network_clock="0" samplerate="48000" api="ALSA" latency="5">
+<SoundManagerConfig sync_buffers="2" deck_count="2" force_network_clock="0" samplerate="48000" api="ALSA" latency="4">
  <SoundDevice name="Rane ONE: USB Audio" alsaHwDevice="" portAudioIndex="0">
-  <output index="0" type="Deck" channel_count="2" channel="0"/>
-  <output index="1" type="Deck" channel_count="2" channel="2"/>
+  <output index="0" type="Master" channel_count="2" channel="0"/>
+  <output index="0" type="Headphones" channel_count="2" channel="2"/>
  </SoundDevice>
 </SoundManagerConfig>

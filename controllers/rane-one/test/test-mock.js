@@ -137,6 +137,29 @@ check(getV(A, "CloneFromDeck") === 2, "SCROLL/LOAD pushed twice: deck 1 clones d
 sent.length = 0; RONE.stopTime(1, 0x48, 77, 0xB1, G);
 check(sent.some(m => m[0] === 0xB1 && m[1] === 0x48 && m[2] === 77), "STOP TIME echoed to the ONE (CC 0x48)");
 
+// 9. mixer: Mixxx mixes, the ONE only reports positions
+const X = "[Master]", MP = "[Mixer Profile]", P = (g, k) => vals[g + k + "#p"];
+RONE.crossfader(15, 0x04, 127); const xR = getV(X, "crossfader");
+RONE.crossfader(15, 0x04, 125); const xLag = getV(X, "crossfader");
+RONE.crossfader(15, 0x04, 1); const xL = getV(X, "crossfader");
+check(xR === 1 && xLag === 1 && xL === -1, "crossfader: ends (with 2 steps of cut lag) = full left / right");
+RONE.xfaderContourKnob(15, 0x1E, 127);
+check(getV(MP, "xFaderMode") === 0 && getV(MP, "xFaderCurve") > 900, "crossfader contour right = scratch cut");
+RONE.xfaderContourKnob(15, 0x1E, 0);
+check(getV(MP, "xFaderMode") === 1 && getV(MP, "xFaderCurve") === 1, "crossfader contour left = smooth blend");
+RONE.xfaderReverseSwitch(15, 0x4A, 127);
+check(getV(MP, "xFaderReverse") === 1, "crossfader reverse (hamster) switch");
+RONE.channelFader(0, 0x1C, 127, 0xB0, A); const fUp = P(A, "volume");
+RONE.faderReverseSwitch(15, 0x48, 127); const fRev = P(A, "volume");
+RONE.faderReverseSwitch(15, 0x48, 0); RONE.faderContourKnob(15, 0x1D, 127); RONE.channelFader(0, 0x1C, 20, 0xB0, A);
+check(fUp === 1 && fRev === 0 && P(A, "volume") > 0.9, "channel fader: up = full, reverse switch flips it, sharp contour opens early");
+RONE.eqLow(0, 0x19, 0, 0xB0, A); RONE.eqHigh(0, 0x17, 64, 0xB0, A); RONE.filter(0, 0x1A, 64, 0xB0, A);
+check(P("[EqualizerRack1_[Channel1]_Effect1]", "parameter1") === 0 && P("[EqualizerRack1_[Channel1]_Effect1]", "parameter3") === 0.5
+  && P("[QuickEffectRack1_[Channel1]]", "super1") === 0.5, "EQ low kill, high and filter centred");
+check(getV(X, "headMix") === -1, "Mixxx's headphone output = cue only (the ONE's CUE MIX knob blends)");
+sent.length = 0; RONE.decks[1].refreshLeds();
+check(sent.filter(m => m[0] === 0x95 && m[1] >= 0x14 && m[1] <= 0x1B).length >= 8, "lights re-sent for deck 2's pads");
+
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

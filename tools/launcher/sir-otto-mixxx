@@ -49,6 +49,25 @@ adopt_current() {
     done <<<"$CONTROLLERS"
 }
 
+# The parts of a sound setup that matter (rate, buffer, what goes where), one per line.
+essence() {
+    grep -o 'samplerate="[0-9]*"\|latency="[0-9]*"\|<\(output\|input\)[^>]*>\|SoundDevice name="[^"]*"' "$1" 2>/dev/null | sort
+}
+
+# A saved setup that is just an older default of ours was not your choice:
+# drop it, so the current default applies.
+drop_superseded() {
+    local id="$1" old
+    [ -s "$PROFILES/$id.xml" ] || return 0
+    for old in "$DEFAULTS/superseded/$id".*.xml; do
+        [ -s "$old" ] || continue
+        if [ "$(essence "$PROFILES/$id.xml")" = "$(essence "$old")" ]; then
+            rm -f "$PROFILES/$id.xml"; log "$(field "$id" 3): replaced an older default sound setup"
+            return 0
+        fi
+    done
+}
+
 status() {
     echo "Plugged in: $(plugged_ids | tr '\n' ' ')"
     echo "Saved sound setups ($PROFILES):"; ls -1 "$PROFILES" 2>/dev/null | grep '\.xml$' | sed 's/^/  /'
@@ -98,6 +117,7 @@ if [ -z "$choice" ]; then
 fi
 
 if [ -n "$choice" ]; then
+    drop_superseded "$choice"
     if [ -s "$PROFILES/$choice.xml" ]; then
         cp "$PROFILES/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): your saved sound setup"
     elif [ -s "$DEFAULTS/$choice.xml" ]; then

@@ -758,6 +758,8 @@ RONE.init = function(_id, _debugging) {
         d.connectLeds();
         d.updatePads();
     });
+    // headphones: Mixxx sends pure cue; the ONE's CUE MIX knob blends in the main mix
+    engine.setValue("[Master]", "headMix", -1);
     engine.softTakeover("[Channel1]", "rate", true);
     engine.softTakeover("[Channel2]", "rate", true);
     // what Serato sends when it connects: start, then "report every control"
@@ -790,7 +792,12 @@ RONE.shutdown = function() {
 // ---- lights -------------------------------------------------------------------
 RONE.Deck.prototype.connectLeds = function() {
     var self = this, o = this.out, g = this.group, i = this.index;
-    RONE.connect(g, "play_indicator", function(v) { RONE.ledBtn(i, o.play, v); });
+    this.leds = [];
+    var led = function(group, key, cb) {
+        var lc = RONE.connect(group, key, cb);
+        if (lc) { self.leds.push(lc); }
+    };
+    led(g, "play_indicator", function(v) { RONE.ledBtn(i, o.play, v); });
     var c = engine.makeConnection(g, "play", function(v) { self.integrate(); self.onPlay(v); self.integrate(); });
     if (c) { RONE.connections.push(c); }
     c = engine.makeConnection(g, "playposition", function(v) { self.onPosition(v); });
@@ -803,19 +810,19 @@ RONE.Deck.prototype.connectLeds = function() {
     if (c) { RONE.connections.push(c); }
     c = engine.makeConnection(g, "track_loaded", function() { self.loadAt = Date.now(); });
     if (c) { RONE.connections.push(c); }
-    RONE.connect(g, "cue_indicator", function(v) { RONE.ledBtn(i, o.cue, v); });
-    RONE.connect(g, "sync_enabled", function(v) { RONE.ledBtn(i, o.sync, v); });
-    RONE.connect(g, "keylock", function(v) { RONE.ledBtn(i, o.range, v); });
-    RONE.connect(g, "reverse", function(v) { RONE.ledBtn(i, o.censor, v); });
-    RONE.connect(g, "pfl", function(v) { RONE.ledBtn(i, o.pfl, v); });
-    RONE.connect(g, "slip_enabled", function(v) { RONE.ledPad(i, o.slip, v ? RONE.BRIGHT : RONE.DIM); });
-    RONE.connect(g, "loop_enabled", function(v) {
+    led(g, "cue_indicator", function(v) { RONE.ledBtn(i, o.cue, v); });
+    led(g, "sync_enabled", function(v) { RONE.ledBtn(i, o.sync, v); });
+    led(g, "keylock", function(v) { RONE.ledBtn(i, o.range, v); });
+    led(g, "reverse", function(v) { RONE.ledBtn(i, o.censor, v); });
+    led(g, "pfl", function(v) { RONE.ledBtn(i, o.pfl, v); });
+    led(g, "slip_enabled", function(v) { RONE.ledPad(i, o.slip, v ? RONE.BRIGHT : RONE.DIM); });
+    led(g, "loop_enabled", function(v) {
         RONE.ledPad(i, o.loop, v ? RONE.BRIGHT : RONE.DIM);
         self.updatePads();
     });
-    RONE.connect(g, "beatloop_size", function() { self.updatePads(); });
-    RONE.connect(g, "beatjump_size", function() { self.updatePads(); });
-    RONE.connect(g, "VuMeter", function(v) { midi.sendShortMsg(o.cc, o.vu, Math.round(v * 7)); });
+    led(g, "beatloop_size", function() { self.updatePads(); });
+    led(g, "beatjump_size", function() { self.updatePads(); });
+    led(g, "VuMeter", function(v) { midi.sendShortMsg(o.cc, o.vu, Math.round(v * 7)); });
     [1, 2, 3, 4, 5, 6, 7, 8].forEach(function(n) {
         var hc = engine.makeConnection(g, "hotcue_" + n + "_status", function(v) {
             self.onCueStatus(n, v);
@@ -832,6 +839,17 @@ RONE.Deck.prototype.connectLeds = function() {
     [o.half, o.dbl, o.paramL, o.paramR].forEach(function(n) { RONE.ledPad(i, n, RONE.DIM); });
     RONE.ledBtn(i, o.bendDown, false);
     RONE.ledBtn(i, o.bendUp, false);
+};
+
+// re-send every light of this deck (the ONE blanks a deck's lights when its
+// source switch moves to another computer and back)
+RONE.Deck.prototype.refreshLeds = function() {
+    var o = this.out, i = this.index;
+    this.leds.forEach(function(c) { c.trigger(); });
+    [o.half, o.dbl, o.paramL, o.paramR].forEach(function(n) { RONE.ledPad(i, n, RONE.DIM); });
+    RONE.ledBtn(i, o.bendDown, false);
+    RONE.ledBtn(i, o.bendUp, false);
+    this.updatePads();
 };
 
 RONE.Deck.prototype.motor = function(cc) {
@@ -982,9 +1000,88 @@ RONE.stopTime = function(_ch, _ctl, value, _status, group) {
     midi.sendShortMsg(d.out.cc, d.out.stopTime, value);
 };
 
-// headphone CUE: the ONE does the headphone mix itself; keep the skin in step
+// ---- mixer --------------------------------------------------------------------
+// The ONE does not mix the decks itself: like Serato, Mixxx mixes, and sends the
+// main mix to USB outputs 1-2 and the headphone cue to 3-4. Faders, EQ, filter,
+// gain, crossfader and the headphone CUE buttons only send MIDI. In hardware:
+// MAIN, BOOTH, CUE LEVEL, and CUE MIX (which blends outputs 3-4 with 1-2 in the
+// headphones, so Mixxx's own cue/main blend stays at "cue only").
+RONE.knob = function(v) { return v <= 64 ? v / 128 : 0.5 + (v - 64) / 126; };  // 64 = centre
+RONE.faderContour = 0;              // CH FADER CONTOUR on the front, 0 (slow) - 1 (sharp)
+RONE.faderReverse = [false, false];
+RONE.faderValue = [127, 127];
+RONE.xfaderCutLag = 2;              // crossfader steps at each end that count as fully closed / open
+
+RONE.applyFader = function(i) {
+    var x = RONE.faderValue[i] / 127;
+    if (RONE.faderReverse[i]) { x = 1 - x; }
+    var k = 1 + 15 * RONE.faderContour;   // sharp: reaches full level within the first part of the throw
+    engine.setParameter("[Channel" + (i + 1) + "]", "volume", 1 - Math.pow(1 - x, k));
+};
+RONE.channelFader = function(_ch, _ctl, value, _status, group) {
+    var i = RONE.deckIndex(group);
+    RONE.faderValue[i] = value;
+    RONE.applyFader(i);
+};
+RONE.faderContourKnob = function(_ch, _ctl, value) {
+    RONE.faderContour = value / 127;
+    RONE.applyFader(0);
+    RONE.applyFader(1);
+};
+RONE.faderReverseSwitch = function(_ch, ctl, value) {
+    var i = ctl - 0x48;
+    RONE.faderReverse[i] = value > 0;
+    RONE.applyFader(i);
+};
+
+RONE.crossfader = function(_ch, _ctl, value) {
+    var lag = RONE.xfaderCutLag;
+    var x = Math.min(1, Math.max(0, (value - lag) / (127 - 2 * lag)));
+    engine.setValue("[Master]", "crossfader", 2 * x - 1);
+};
+// CROSSFADER CONTOUR: left = smooth blend (constant power), right = scratch cut
+RONE.xfaderContourKnob = function(_ch, _ctl, value) {
+    var c = value / 127;
+    if (c < 0.08) {
+        engine.setValue("[Mixer Profile]", "xFaderMode", 1);
+        engine.setValue("[Mixer Profile]", "xFaderCurve", 1);
+    } else {
+        engine.setValue("[Mixer Profile]", "xFaderMode", 0);
+        engine.setValue("[Mixer Profile]", "xFaderCurve", 1 / (1 - c * (1 - 1 / 1000)));
+    }
+};
+RONE.xfaderReverseSwitch = function(_ch, _ctl, value) {
+    engine.setValue("[Mixer Profile]", "xFaderReverse", value > 0 ? 1 : 0);
+};
+
+RONE.level = function(_ch, _ctl, value, _status, group) {
+    engine.setParameter(group, "pregain", RONE.knob(value));
+};
+RONE.eq = function(param) {
+    return function(_ch, _ctl, value, _status, group) {
+        engine.setParameter("[EqualizerRack1_" + group + "_Effect1]", param, RONE.knob(value));
+    };
+};
+RONE.eqHigh = RONE.eq("parameter3");
+RONE.eqMid = RONE.eq("parameter2");
+RONE.eqLow = RONE.eq("parameter1");
+RONE.filter = function(_ch, _ctl, value, _status, group) {
+    engine.setParameter("[QuickEffectRack1_" + group + "]", "super1", RONE.knob(value));
+};
+
+// headphone CUE buttons: Mixxx's headphone cue (sent to outputs 3-4)
 RONE.pflButton = function(_ch, _ctl, value, status, group) {
     if (RONE.pressed(value, status)) { script.toggleControl(group, "pfl"); }
+};
+// SPLIT CUE: cue on the left ear, main on the right
+RONE.splitCue = function(_ch, _ctl, value) {
+    engine.setValue("[Master]", "headSplit", value > 0 ? 1 : 0);
+};
+// the source switches (and the start-up report): lights back on
+RONE.sourceSwitch = function() {
+    engine.beginTimer(150, function() {
+        RONE.decks.forEach(function(d) { d.refreshLeds(); });
+    }, true);
 };
 
 // ---- loops ------------------------------------------------------------------

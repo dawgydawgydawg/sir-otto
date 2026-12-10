@@ -10,14 +10,19 @@ built-in mixer. Class-compliant audio (UAC2, 4 out / 6 in, 48 kHz) and USB-MIDI,
 1. Copy `mapping/Rane-ONE-Serato-style.js` and `mapping/Rane ONE (Serato style).midi.xml` into your Mixxx
    controllers folder (`~/.mixxx/controllers`).
 2. Mixxx → Preferences → **Controllers** → *Rane ONE MIDI 1* → load **Rane ONE (Serato style)**, tick Enabled.
-3. Preferences → **Sound Hardware** (the ONE mixes the audio itself, like with Serato):
-   - Sample rate **48000 Hz**
-   - Output **Deck 1** → *Rane ONE*, channels 1-2; **Deck 2** → *Rane ONE*, channels 3-4
-   - Main: none (the ONE's MAIN / BOOTH / headphone outputs come from its own mixer)
-   - On the ONE, set the two source switches to **USB A** / **USB B**.
+3. Preferences → **Sound Hardware**:
+   - Sample rate **48000 Hz**, audio buffer **10.7 ms** (try 5.3 ms for even tighter cuts, if it doesn't crackle)
+   - Output **Main** → *Rane ONE*, channels 1-2; **Headphones** → *Rane ONE*, channels 3-4
+4. On the ONE, set **both** source switches to the USB port your computer is plugged into (USB A and USB B are
+   two ports for two computers, not deck A and deck B).
 
-   Using the NS7 too? Its sound setup is different (44.1 kHz, Main + Booth). The
-   [sir-otto launcher](../../tools/launcher) switches between them for you, by what is plugged in.
+**Who mixes:** like with Serato, the software does. The ONE's channel faders, EQ, filter, gain, crossfader (with its
+contour and reverse switches) and headphone CUE buttons only send MIDI, and Mixxx applies them. MAIN, BOOTH,
+CUE LEVEL and the CUE MIX knob are in the ONE's hardware: CUE MIX blends Mixxx's headphone cue (outputs 3-4)
+with the main mix (outputs 1-2). Mic and aux go straight to the ONE's main output.
+
+Using the NS7 too? Its sound setup is different (44.1 kHz, Main + Booth). The
+[sir-otto launcher](../../tools/launcher) switches between them for you, by what is plugged in.
 
 **Linux kernel 6.12 or newer is needed for the sound** (the MIDI works on any kernel). The ONE describes its
 audio in two separate parts, and older kernels skip the audio (`bogus bTerminalLink` in the kernel log).
@@ -34,6 +39,9 @@ Ubuntu 24.04 / Mint 22: install `linux-generic-hwe-24.04`.
 | SLIP / CENSOR | slip; reverse while held | motor on/off; reverse on/off |
 | RANGE | pitch range 8 / 16 / 50 % | key lock |
 | PITCH BEND − / + | temporary slow down / speed up | key down / up |
+| Mixer | channel faders, EQ (full left = kill), filter, gain; CH FADER CONTOUR and the fader reverse switches on the front | |
+| Crossfader | CROSSFADER CONTOUR: left = smooth blend, right = scratch cut (the last 2 of 128 steps at each end count as fully closed / open); reverse switch = hamster | |
+| Headphone CUE | Mixxx's headphone cue; SPLIT CUE = cue on the left ear, main on the right | |
 | LOOP / ½X / 2X | auto loop on/off; halve; double | reloop; loop in; loop out |
 | Pad modes | HOT CUE, LOOP (Serato's Saved Loop button: auto loops 1/4–32), ROLL (1/32–4), SAMPLER (samplers 1–8), BEAT JUMP (Slicer button: top row forward 1/2/4/8, bottom row back) | pads with SHIFT: clear hot cue / loop roll / stop or eject sample |
 | PARAMETER ‹ › | loop, roll and jump sizes ÷2 / ×2 | |
