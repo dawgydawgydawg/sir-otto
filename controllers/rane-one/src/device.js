@@ -64,6 +64,7 @@ RONE.init = function(_id, _debugging) {
     // Rane mixers and in Serato); the ONE's CUE MIX knob blends in the main mix
     RONE.connect("[Channel1]", "pfl", RONE.updateHeadMix);
     RONE.connect("[Channel2]", "pfl", RONE.updateHeadMix);
+    for (var fx = 0; fx < 6; fx++) { RONE.connect(RONE.fxSlot(fx), "enabled", RONE.fxLeds); }
     engine.softTakeover("[Channel1]", "rate", true);
     engine.softTakeover("[Channel2]", "rate", true);
     // what Serato sends when it connects: start, then "report every control"
@@ -393,6 +394,7 @@ RONE.splitCue = function(_ch, _ctl, value) {
 RONE.sourceSwitch = function() {
     engine.beginTimer(150, function() {
         RONE.decks.forEach(function(d) { d.refreshLeds(); });
+        RONE.fxLeds();
     }, true);
 };
 
@@ -508,6 +510,14 @@ RONE.fxSlot = function(n) {
     return "[EffectRack1_EffectUnit" + (n < 3 ? 1 : 2) + "_Effect" + (n % 3 + 1) + "]";
 };
 RONE.fxToggle = function(n) { script.toggleControl(RONE.fxSlot(n), "enabled"); };
+// the button lights: the ONE lights its own single selection, so the script
+// re-sends all six after each press / paddle move, and when an effect is
+// switched in Mixxx's FX panel
+RONE.fxLeds = function() {
+    for (var n = 0; n < 6; n++) {
+        midi.sendShortMsg(n < 3 ? 0x98 : 0x99, n, engine.getValue(RONE.fxSlot(n), "enabled") ? 0x7F : 0x00);
+    }
+};
 RONE.fxPaddle = function(_ch, _ctl, value, status, group) {
     var i = RONE.deckIndex(group), on = RONE.pressed(value, status);
     RONE.fxPaddleUp = on;
@@ -521,9 +531,18 @@ RONE.fxArm = function(_ch, ctl, value, status, _group) {
     RONE.fxBurst.push({n: ctl, on: RONE.pressed(value, status)});
 };
 RONE.fxBurstEnd = function() {
-    var b = RONE.fxBurst, sel = -1, k;
+    var b = RONE.fxBurst;
     RONE.fxBurst = null;
     if (!b || b.length === 0) { return; }
+    if (RONE.DEBUG) {
+        console.warn("RONE fx in: " + b.map(function(m) { return (m.on ? "+" : "-") + (m.n + 1); }).join(" ") +
+            " paddleUp=" + RONE.fxPaddleUp + " sel=" + RONE.fxSel);
+    }
+    RONE.fxBurstApply(b);
+    RONE.fxLeds();
+};
+RONE.fxBurstApply = function(b) {
+    var sel = -1, k;
     for (k = 0; k < b.length; k++) { if (b[k].on) { sel = b[k].n; } }
     if (b.length >= 6) {
         // a paddle report. Paddle back to the middle: it always says "all off",

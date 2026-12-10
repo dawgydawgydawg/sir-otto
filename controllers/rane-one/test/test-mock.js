@@ -174,8 +174,10 @@ report(-1); wait(25);                                   // start-up report, padd
 report(5); paddle(true); wait(25);                      // left paddle up, the ONE still has FX6 selected
 check(FXS(5) === 0 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 1, "paddle up: unit 1 on deck 1, old FX6 selection not turned on");
 arm(5, false); arm(0, true); wait(25);                  // press FX1
-arm(0, false); arm(1, true); wait(25);                  // press FX2
+sent.length = 0; arm(0, false); arm(1, true); wait(25); // press FX2
 check(FXS(0) === 1 && FXS(1) === 1, "FX1 then FX2: both on (the ONE switched FX1 off itself)");
+const fxLed = n => sent.filter(m => m[0] === (n < 3 ? 0x98 : 0x99) && m[1] === n).pop();
+check(fxLed(0)[2] === 0x7F && fxLed(1)[2] === 0x7F && fxLed(2)[2] === 0, "FX lights follow: FX1 and FX2 lit, FX3 dark");
 arm(1, false); wait(25);                                // press FX2 again (the selected one)
 check(FXS(0) === 1 && FXS(1) === 0, "pressing FX2 again turns only FX2 off");
 paddle(false); report(-1); wait(25);                    // paddle back to the middle: "all off" report
