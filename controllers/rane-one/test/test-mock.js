@@ -163,6 +163,27 @@ RONE.pflButton(0, 0x1B, 0x7f, 0x90, A); RONE.updateHeadMix();
 sent.length = 0; RONE.decks[1].refreshLeds();
 check(sent.filter(m => m[0] === 0x95 && m[1] >= 0x14 && m[1] <= 0x1B).length >= 8, "lights re-sent for deck 2's pads");
 
+// 10. FX: the ONE keeps one button "selected" and sends only while a paddle is
+// engaged; the script turns each effect on/off on its own (as recorded live)
+const wait = n => { now += n; for (const o of oneShots) if (o.f && now >= o.at) { const f = o.f; o.f = null; f(); } };
+const FXS = n => getV("[EffectRack1_EffectUnit" + (n < 3 ? 1 : 2) + "_Effect" + (n % 3 + 1) + "]", "enabled");
+const arm = (n, on) => RONE.fxArm(n < 3 ? 8 : 9, n, on ? 127 : 0, (on ? 0x90 : 0x80) + (n < 3 ? 8 : 9), "[Master]");
+const report = sel => { for (let n = 0; n < 6; n++) arm(n, n === sel); };
+const paddle = on => RONE.fxPaddle(8, 0x10, on ? 127 : 0, on ? 0x98 : 0x88, A);
+report(-1); wait(25);                                   // start-up report, paddles in the middle
+report(5); paddle(true); wait(25);                      // left paddle up, the ONE still has FX6 selected
+check(FXS(5) === 0 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 1, "paddle up: unit 1 on deck 1, old FX6 selection not turned on");
+arm(5, false); arm(0, true); wait(25);                  // press FX1
+arm(0, false); arm(1, true); wait(25);                  // press FX2
+check(FXS(0) === 1 && FXS(1) === 1, "FX1 then FX2: both on (the ONE switched FX1 off itself)");
+arm(1, false); wait(25);                                // press FX2 again (the selected one)
+check(FXS(0) === 1 && FXS(1) === 0, "pressing FX2 again turns only FX2 off");
+paddle(false); report(-1); wait(25);                    // paddle back to the middle: "all off" report
+check(FXS(0) === 1 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 0, "paddle to the middle: unit off the deck, FX1 stays armed");
+report(2); paddle(true); wait(25);                      // FX3 pressed while the paddle was in the middle
+check(FXS(0) === 1 && FXS(2) === 1, "button pressed with the paddle in the middle counts at the next paddle move");
+paddle(false); report(-1); wait(25);
+
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

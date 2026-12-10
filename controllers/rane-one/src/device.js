@@ -491,17 +491,52 @@ RONE.pad = function(_ch, ctl, value, status, group) {
 
 // ---- FX -----------------------------------------------------------------------
 // left paddle -> FX unit 1 on deck 1, right paddle -> FX unit 2 on deck 2;
-// FX1-FX3 arm the three effects of unit 1, FX4-FX6 those of unit 2. The ONE
-// reports every arm state with each paddle move, and when asked at start-up.
+// FX1-FX3 turn effects 1-3 of unit 1 on/off, FX4-FX6 those of unit 2, several
+// at once, as in Serato.
+// The ONE itself keeps only ONE of the six buttons "selected", and sends
+// anything only while a paddle is engaged (checked on the hardware with
+// timings): pressing FX2 while FX1 is selected sends FX1 off + FX2 on in the
+// same millisecond, pressing the selected button sends just its off, letting go
+// sends nothing. Each paddle move also sends all six states (paddle back to the
+// middle: always "all off"). So the messages of one moment are read as ONE
+// press and the script keeps the on/off state of each effect itself.
+RONE.FX_GATHER_MS = 20;
+RONE.fxSel = null;          // the ONE's selected button (-1 none, null not known yet)
+RONE.fxBurst = null;
+RONE.fxPaddleUp = false;    // the last paddle move engaged a paddle
+RONE.fxSlot = function(n) {
+    return "[EffectRack1_EffectUnit" + (n < 3 ? 1 : 2) + "_Effect" + (n % 3 + 1) + "]";
+};
+RONE.fxToggle = function(n) { script.toggleControl(RONE.fxSlot(n), "enabled"); };
 RONE.fxPaddle = function(_ch, _ctl, value, status, group) {
-    var i = RONE.deckIndex(group);
-    engine.setValue("[EffectRack1_EffectUnit" + (i + 1) + "]", "group_" + group + "_enable",
-        RONE.pressed(value, status) ? 1 : 0);
+    var i = RONE.deckIndex(group), on = RONE.pressed(value, status);
+    RONE.fxPaddleUp = on;
+    engine.setValue("[EffectRack1_EffectUnit" + (i + 1) + "]", "group_" + group + "_enable", on ? 1 : 0);
 };
 RONE.fxArm = function(_ch, ctl, value, status, _group) {
-    var unit = ctl < 3 ? 1 : 2, slot = (ctl % 3) + 1;
-    engine.setValue("[EffectRack1_EffectUnit" + unit + "_Effect" + slot + "]", "enabled",
-        RONE.pressed(value, status) ? 1 : 0);
+    if (!RONE.fxBurst) {
+        RONE.fxBurst = [];
+        engine.beginTimer(RONE.FX_GATHER_MS, RONE.fxBurstEnd, true);
+    }
+    RONE.fxBurst.push({n: ctl, on: RONE.pressed(value, status)});
+};
+RONE.fxBurstEnd = function() {
+    var b = RONE.fxBurst, sel = -1, k;
+    RONE.fxBurst = null;
+    if (!b || b.length === 0) { return; }
+    for (k = 0; k < b.length; k++) { if (b[k].on) { sel = b[k].n; } }
+    if (b.length >= 6) {
+        // a paddle report. Paddle back to the middle: it always says "all off",
+        // so ignore it. Paddle engaged: if the ONE's selection changed, a
+        // button was pressed while the paddle was in the middle.
+        if (!RONE.fxPaddleUp) { return; }
+        if (RONE.fxSel !== null && sel !== RONE.fxSel) { RONE.fxToggle(sel !== -1 ? sel : RONE.fxSel); }
+        RONE.fxSel = sel;
+        return;
+    }
+    // a live press: the button that came on, else the one that went off
+    RONE.fxToggle(sel !== -1 ? sel : b[b.length - 1].n);
+    RONE.fxSel = sel;
 };
 RONE.fxDepth = function(_ch, _ctl, value) {
     engine.setParameter("[EffectRack1_EffectUnit1]", "super1", value / 127);

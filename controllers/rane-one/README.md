@@ -46,7 +46,7 @@ Ubuntu 24.04 / Mint 22: install `linux-generic-hwe-24.04`.
 | Pad modes | HOT CUE, LOOP (Serato's Saved Loop button: auto loops 1/4–32), ROLL (1/32–4), SAMPLER (samplers 1–8), BEAT JUMP (Slicer button: top row forward 1/2/4/8, bottom row back) | pads with SHIFT: clear hot cue / loop roll / stop or eject sample |
 | PARAMETER ‹ › | loop, roll and jump sizes ÷2 / ×2 | |
 | FX paddles | left = FX unit 1 on deck 1, right = FX unit 2 on deck 2 | |
-| FX1–FX6 | arm effects 1–3 of unit 1 / 1–3 of unit 2 | |
+| FX1–FX6 | turn effects 1–3 of unit 1 / 1–3 of unit 2 on and off, several at once | the ONE sends button presses only while a paddle is engaged; a press with the paddle in the middle counts at the next paddle move. The ONE's own button light shows only the last one pressed |
 | FX DEPTH | both units' meta knob | |
 
 New hot cues get Serato DJ Pro's colours, and the pads show each cue's colour.
