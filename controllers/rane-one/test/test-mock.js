@@ -163,28 +163,58 @@ RONE.pflButton(0, 0x1B, 0x7f, 0x90, A); RONE.updateHeadMix();
 sent.length = 0; RONE.decks[1].refreshLeds();
 check(sent.filter(m => m[0] === 0x95 && m[1] >= 0x14 && m[1] <= 0x1B).length >= 8, "lights re-sent for deck 2's pads");
 
-// 10. FX: the ONE keeps one button "selected" and sends only while a paddle is
-// engaged; the script turns each effect on/off on its own (as recorded live)
+// 10. FX, against a model of the ONE (as found on the hardware): it holds six
+// states; a note from the computer sets one and, while a paddle is engaged, is
+// answered; a press turns that button on and the others off (the only lit one:
+// off) and is sent only while a paddle is engaged; paddle moves send all six
+// (paddle to the middle: all off)
 const wait = n => { now += n; for (const o of oneShots) if (o.f && now >= o.at) { const f = o.f; o.f = null; f(); } };
 const FXS = n => getV("[EffectRack1_EffectUnit" + (n < 3 ? 1 : 2) + "_Effect" + (n % 3 + 1) + "]", "enabled");
-const arm = (n, on) => RONE.fxArm(n < 3 ? 8 : 9, n, on ? 127 : 0, (on ? 0x90 : 0x80) + (n < 3 ? 8 : 9), "[Master]");
-const report = sel => { for (let n = 0; n < 6; n++) arm(n, n === sel); };
-const paddle = on => RONE.fxPaddle(8, 0x10, on ? 127 : 0, on ? 0x98 : 0x88, A);
-report(-1); wait(25);                                   // start-up report, paddles in the middle
-report(5); paddle(true); wait(25);                      // left paddle up, the ONE still has FX6 selected
-check(FXS(5) === 0 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 1, "paddle up: unit 1 on deck 1, old FX6 selection not turned on");
-arm(5, false); arm(0, true); wait(25);                  // press FX1
-sent.length = 0; arm(0, false); arm(1, true); wait(25); // press FX2
-check(FXS(0) === 1 && FXS(1) === 1, "FX1 then FX2: both on (the ONE switched FX1 off itself)");
-const fxLed = n => sent.filter(m => m[0] === (n < 3 ? 0x98 : 0x99) && m[1] === n).pop();
-check(fxLed(0)[2] === 0x7F && fxLed(1)[2] === 0x7F && fxLed(2)[2] === 0, "FX lights follow: FX1 and FX2 lit, FX3 dark");
-arm(1, false); wait(25);                                // press FX2 again (the selected one)
-check(FXS(0) === 1 && FXS(1) === 0, "pressing FX2 again turns only FX2 off");
-paddle(false); report(-1); wait(25);                    // paddle back to the middle: "all off" report
-check(FXS(0) === 1 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 0, "paddle to the middle: unit off the deck, FX1 stays armed");
-report(2); paddle(true); wait(25);                      // FX3 pressed while the paddle was in the middle
-check(FXS(0) === 1 && FXS(2) === 1, "button pressed with the paddle in the middle counts at the next paddle move");
-paddle(false); report(-1); wait(25);
+const one = {st: [0, 0, 0, 0, 0, 0], paddle: false, seen: 0};
+const toHost = (n, on) => RONE.fxArm(n < 3 ? 8 : 9, n, on ? 127 : 0, (on ? 0x90 : 0x80) + (n < 3 ? 8 : 9), "[Master]");
+const oneHears = () => {   // notes the script sent since last time
+  for (; one.seen < sent.length; one.seen++) {
+    const [st, n, v] = sent[one.seen];
+    if ((st === 0x98 || st === 0x99) && n < 6) { one.st[n] = v ? 1 : 0; if (one.paddle) toHost(n, v); }
+  }
+};
+const step = ms => { for (let t = 0; t < ms; t++) { wait(1); oneHears(); } };
+const fxPress = n => {
+  const sole = one.st[n] && one.st.filter(x => x).length === 1;
+  const next = one.st.map((x, k) => sole ? 0 : (k === n ? 1 : 0));
+  const changed = [];
+  next.forEach((x, k) => { if (x !== one.st[k]) changed.push(k); });
+  one.st = next;
+  if (one.paddle) changed.forEach(k => toHost(k, one.st[k]));
+  step(60);
+};
+const paddleMove = on => {
+  if (on) { one.paddle = true; one.st.forEach((x, k) => toHost(k, x)); RONE.fxPaddle(8, 0x10, 127, 0x98, A); }
+  else { one.paddle = false; RONE.fxPaddle(8, 0x10, 0, 0x88, A); one.st.forEach((x, k) => toHost(k, 0)); }
+  step(60);
+};
+const lit = () => one.st.map((x, k) => x ? "FX" + (k + 1) : "").filter(x => x).join(" ") || "none";
+one.seen = sent.length; RONE.fxHw = null; RONE.fxLeds(); step(5);
+one.st.forEach((x, k) => toHost(k, 0)); step(60);           // start-up report
+paddleMove(true);
+check(getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 1, "paddle up: unit 1 on deck 1");
+fxPress(0); fxPress(1);
+check(FXS(0) === 1 && FXS(1) === 1 && lit() === "FX1 FX2", "paddle up, FX1 then FX2: both on, both lit (lit: " + lit() + ")");
+fxPress(1);
+check(FXS(0) === 1 && FXS(1) === 0 && lit() === "FX1", "FX2 again: only FX2 off, light off (lit: " + lit() + ")");
+fxPress(0);
+check(FXS(0) === 0 && lit() === "none", "FX1 again (the only lit one): off (lit: " + lit() + ")");
+fxPress(0); fxPress(2);
+paddleMove(false);
+check(FXS(0) === 1 && FXS(2) === 1 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 0,
+  "paddle to the middle: unit off the deck, FX1 and FX3 stay on");
+fxPress(1);                                                   // in the middle: the ONE says nothing
+paddleMove(true);
+check(FXS(0) === 1 && FXS(1) === 1 && FXS(2) === 1 && lit() === "FX1 FX2 FX3",
+  "FX2 pressed with the paddle in the middle counts at the paddle move (lit: " + lit() + ")");
+const before = sent.length; step(200);
+check(sent.length === before, "no message loop with the ONE's answers");
+paddleMove(false);
 
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");
