@@ -1,0 +1,142 @@
+// Mock Mixxx engine + simulated Rane ONE platter, close to how Mixxx 2.5 behaves:
+//   - speed is taken once per audio buffer (23 ms) and ramped across it
+//   - playposition is reported 15x a second only
+//   - seeks (cue_goto, cue_gotoandstop, playposition) happen at the next buffer
+// Run (from controllers/rane-one): node test/test-mock.js mapping/Rane-ONE-Serato-style.js
+"use strict";
+const fs = require("fs");
+const vals = {}, sent = [], listeners = {}, oneShots = [];
+let timers = [];
+const G = "[Channel2]", A = "[Channel1]";
+const SR = 44100, DUR = 300, CUE = 42.0, BUFFER_MS = 23, POS_MS = 1000 / 15;
+let now = 1e6; Date.now = () => now;
+
+const HOT1 = 80.0, PHASE_SHIFT = 0.137;   // quantize phase seek lands off by this
+let previewHot = false;
+let pos = 60, pendingSeek = null, pendingStd = false, engRate = 0, prevRate = 0, bufT = 0, posT = 0;
+const getV = (g, k) => vals[g + k] ?? 0;
+function setRaw(g, k, v) {
+  const old = vals[g + k]; vals[g + k] = v;
+  if (old !== v) (listeners[g + k] || []).slice().forEach(cb => cb(v));
+}
+global.engine = {
+  getValue: getV,
+  setValue: (g, k, v) => {
+    // like Mixxx: cue_goto / hot cues use a standard seek (phase-shifted while
+    // playing with quantize on); cue_gotoandstop and preview release are exact
+    if (g === G && k === "cue_goto" && v) { pendingSeek = CUE; pendingStd = true; return; }
+    if (g === G && k === "cue_gotoandstop" && v) { setRaw(G, "play", 0); pendingSeek = CUE; pendingStd = false; return; }
+    if (g === G && k === "hotcue_1_activate") {
+      if (v) {
+        if (getV(G, "play") && !previewHot) { pendingSeek = HOT1; pendingStd = true; }
+        else { previewHot = true; pendingSeek = HOT1; pendingStd = true; setRaw(G, "play", 1); }
+      } else if (previewHot) { previewHot = false; setRaw(G, "play", 0); pendingSeek = HOT1; pendingStd = false; }
+      return;
+    }
+    if (g === G && k === "cue_set" && v) { vals[G + "cue_point"] = Math.round(pos * SR) * 2; return; }
+    if (g === G && k === "playposition") { pendingSeek = v * DUR; return; }
+    setRaw(g, k, v);
+  },
+  setParameter: (g, k, v) => { vals[g + k + "#p"] = v; },
+  getParameter: (g, k) => vals[g + k + "#p"] ?? 0,
+  makeConnection: (g, k, cb) => { (listeners[g + k] = listeners[g + k] || []).push(cb); return {trigger() { cb(getV(g, k)); }}; },
+  beginTimer: (ms, f, once) => { if (once) { oneShots.push({at: now + ms, f}); return 1000 + oneShots.length; } timers.push(f); return timers.length; },
+  stopTimer: id => { if (id > 1000) oneShots[id - 1001].f = null; },
+  softTakeover() {},
+};
+global.midi = {sendShortMsg: (a, b, c) => sent.push([a, b, c]), sendSysexMsg: () => {}};
+global.script = {toggleControl: (g, k) => setRaw(g, k, getV(g, k) ? 0 : 1)};
+global.console = console;
+eval(fs.readFileSync(process.argv[2], "utf8") + ";global.RONE=RONE;");
+
+for (const g of [A, G]) { vals[g + "duration"] = DUR; vals[g + "rate_ratio"] = 1; vals[g + "track_samplerate"] = SR; }
+vals[G + "cue_point"] = CUE * SR * 2;
+vals[G + "quantize"] = 1;
+RONE.init();
+const d = RONE.decks[1];
+const CPS = 2822400 / 1411.2;
+let enc = 0, encFrac = 0, tick = 0;
+
+// advance 1 ms; the platter turns at `ratio` x motor speed
+function ms(ratio) {
+  now += 1; tick++;
+  encFrac += ratio * CPS / 1000; const c = Math.trunc(encFrac); encFrac -= c;
+  if (c !== 0) {
+    const lastEdgeFrac = 1 - (encFrac / (ratio * CPS / 1000));
+    const edge = ((tick - 1 + Math.min(1, Math.max(0, lastEdgeFrac))) * 2822.4) % 16384;
+    enc = ((enc + c) % 128 + 128) % 128; RONE.platterEncoder(1, 6, enc, 0xB1, G);
+    const k = Math.round(edge) % 16384; RONE.platterTiming(1, k & 127, k >> 7, 0xE1, G);
+  }
+  if (tick % 20 === 0) timers.forEach(f => f());
+  for (const o of oneShots) if (o.f && now >= o.at) { const f = o.f; o.f = null; f(); }
+  // audio engine: new buffer every 23 ms
+  if (now - bufT >= BUFFER_MS) {
+    bufT = now;
+    if (pendingSeek !== null) {
+      pos = pendingSeek + (pendingStd && getV(G, "quantize") && getV(G, "play") ? PHASE_SHIFT : 0);
+      pendingSeek = null;
+    }
+    prevRate = engRate;
+    engRate = getV(G, "scratch2_enable") ? getV(G, "scratch2") : (getV(G, "play") ? getV(G, "rate_ratio") * (getV(G, "reverse") ? -1 : 1) : 0);
+  }
+  const f = Math.min(1, (now - bufT) / BUFFER_MS);
+  pos += (prevRate + (engRate - prevRate) * f) / 1000;
+  if (now - posT >= POS_MS) { posT = now; setRaw(G, "playposition", pos / DUR); }
+}
+const run = (n, r) => { for (let i = 0; i < n; i++) ms(typeof r === "function" ? r(i) : r); };
+const press = (fn, note, down, st) => RONE[fn](1, note, down ? 0x7f : 0, (down ? 0x90 : 0x80) + (st || 1), G);
+const cueMs = () => ((pos - CUE) * 1000).toFixed(2);
+const cuePointMs = () => ((getV(G, "cue_point") / SR / 2 - CUE) * 1000).toFixed(2);
+const motorMsgs = () => sent.filter(m => m[0] === 0xB1 && (m[1] === 0x43 || m[1] === 0x44)).map(m => m[1].toString(16));
+let fails = 0;
+const check = (ok, what) => { console.log((ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; };
+
+// 1. Play: motor start (0x43), the track follows the platter as it spins up
+sent.length = 0;
+press("playButton", 0x00, true); press("playButton", 0x00, false);
+check(motorMsgs().join() === "43", "Play sends motor start CC 0x43 on the deck's channel");
+run(150, i => Math.min(1, i / 100));            // the ONE spins the platter up in ~0.1 s
+run(2000, 1);
+check(getV(G, "play") === 1 && !d.following, "after spin-up the deck plays normally (not following)");
+const p0 = pos; run(1000, 1);
+check(Math.abs(pos - p0 - 1) < 0.01, "steady play at 1.0x: " + (pos - p0).toFixed(4) + " s per s");
+
+// 2. motor self-calibration: this motor runs 0.7 % slow
+const slow = 0.993; run(9000, slow);
+const p1 = pos; run(1000, slow);
+check(Math.abs(pos - p1 - 1) < 0.003, "slow motor calibrated out: " + (pos - p1).toFixed(4) + " s per s, ticks/count " + RONE.TICKS_PER_COUNT[1].toFixed(1));
+
+// 3. hold the platter, tap hot cue 1 (pad 1 = 0x14 in hot cue mode): lands exactly, stays parked
+vals[G + "hotcue_1_status"] = 1;
+run(60, i => Math.max(0, 1 - i / 40)); run(200, 0);
+press("pad", 0x14, true, 5); run(10, 0); press("pad", 0x14, false, 5); run(300, 0);
+check(Math.abs(pos - HOT1) < 0.002, "held platter + hot cue 1: " + ((pos - HOT1) * 1000).toFixed(2) + " ms from the cue");
+
+// 4. vinyl stop: Play again -> motor stop (0x44); deck stops when the platter does
+run(300, i => Math.min(1, i / 100)); run(500, 1);
+sent.length = 0;
+press("playButton", 0x00, true); press("playButton", 0x00, false);
+check(motorMsgs().join() === "44", "Play while playing sends motor stop CC 0x44");
+run(1200, i => Math.max(0, 1 - i / 1000)); run(200, 0);
+check(getV(G, "play") === 0, "deck stops once the platter has braked");
+
+// 5. SHIFT + pad 1 (the ONE sends 0x1C) clears hot cue 1
+press("pad", 0x1C, true, 5);
+check(getV(G, "hotcue_1_clear") === 1, "SHIFT + pad 1 clears hot cue 1");
+
+// 6. pad lights: hot cue colours as 0bRRGGBB
+check(RONE.padColor(0xC02626) === 48 && RONE.padColor(0xF8821A) === 56 && RONE.padColor(0xFAC313) === 60,
+  "Serato red / orange / yellow -> the ONE's colour codes 48 / 56 / 60");
+
+// 7. instant doubles: scroll knob pushed twice quickly on deck 1
+vals["[Library]focused_widget"] = 3;
+RONE.scrollPush(0, 0x07, 0x7f, 0x90, A); now += 100; RONE.scrollPush(0, 0x07, 0x7f, 0x90, A);
+check(getV(A, "CloneFromDeck") === 2, "SCROLL/LOAD pushed twice: deck 1 clones deck 2");
+
+// 8. stop time knob goes back to the ONE on CC 0x48
+sent.length = 0; RONE.stopTime(1, 0x48, 77, 0xB1, G);
+check(sent.some(m => m[0] === 0xB1 && m[1] === 0x48 && m[2] === 77), "STOP TIME echoed to the ONE (CC 0x48)");
+
+RONE.shutdown();
+console.log(fails ? fails + " FAILED" : "all passed");
+process.exit(fails ? 1 : 0);

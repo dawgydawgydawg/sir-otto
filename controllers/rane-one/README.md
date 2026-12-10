@@ -1,6 +1,58 @@
-# Rane ONE (planned)
+# Rane ONE (Serato style) for Mixxx 2.5
 
-2-channel Serato controller with 7.2" motorized platters, 16 velocity pads per deck, FX paddles, MAG FOUR crossfader.
-Class-compliant audio (24-bit/48 kHz) and MIDI, so no driver is needed on Linux. No Mixxx mapping exists anywhere (checked 2026-12-09).
-Plan: `lsusb -v` (MK1 or MK2), record every control with `aseqdump`, sweep the light addresses, then reuse the NS7's
-platter engine (scratch2 follower + drift correction) with the ONE's own encoder resolution.
+Rane ONE (MK1, USB `1cc5:0022`): 2 decks with 7.2" motorized platters, performance pads, FX paddles and a
+built-in mixer. Class-compliant audio (UAC2, 4 out / 6 in, 48 kHz) and USB-MIDI, so **no driver is needed on Linux**.
+
+**Status: v0.1, first hardware test pending.** Controller testing, vinyl and turntablism: **DJ Soul Rebel**.
+
+## Setup
+
+1. Copy `mapping/Rane-ONE-Serato-style.js` and `mapping/Rane ONE (Serato style).midi.xml` into your Mixxx
+   controllers folder (`~/.mixxx/controllers`).
+2. Mixxx → Preferences → **Controllers** → *Rane ONE MIDI 1* → load **Rane ONE (Serato style)**, tick Enabled.
+3. Preferences → **Sound Hardware** (the ONE mixes the audio itself, like with Serato):
+   - Sample rate **48000 Hz**
+   - Output **Deck 1** → *Rane ONE*, channels 1-2; **Deck 2** → *Rane ONE*, channels 3-4
+   - Main: none (the ONE's MAIN / BOOTH / headphone outputs come from its own mixer)
+   - On the ONE, set the two source switches to **USB A** / **USB B**.
+
+## What it does
+
+| Control | Plain | With SHIFT |
+|---|---|---|
+| Platter | Motor on: vinyl. Play = motor start, the track follows the platter up to speed; Play again = vinyl stop at the STOP TIME knob's brake. Hold, drag, scratch, backspin: the track follows the platter exactly (no drift). Motor off: jog / scrub | |
+| PLAY / CUE / SYNC | Serato cue logic (hold Cue to preview, Play while holding keeps playing; held platter + Cue parks on the cue) | stutter / track start / tempo reset |
+| SCROLL/LOAD knob | browse (in the crates, push opens the crate); push = load this deck, push twice quickly = instant doubles | 10 at a time |
+| BACK | to the crates; in the crates: close / up a level | add to Auto DJ (Prepare) |
+| SLIP / CENSOR | slip; reverse while held | motor on/off; reverse on/off |
+| RANGE | pitch range 8 / 16 / 50 % | key lock |
+| PITCH BEND − / + | temporary slow down / speed up | key down / up |
+| LOOP / ½X / 2X | auto loop on/off; halve; double | reloop; loop in; loop out |
+| Pad modes | HOT CUE, LOOP (Serato's Saved Loop button: auto loops 1/4–32), ROLL (1/32–4), SAMPLER (samplers 1–8), BEAT JUMP (Slicer button: top row forward 1/2/4/8, bottom row back) | pads with SHIFT: clear hot cue / loop roll / stop or eject sample |
+| PARAMETER ‹ › | loop, roll and jump sizes ÷2 / ×2 | |
+| FX paddles | left = FX unit 1 on deck 1, right = FX unit 2 on deck 2 | |
+| FX1–FX6 | arm effects 1–3 of unit 1 / 1–3 of unit 2 | |
+| FX DEPTH | both units' meta knob | |
+
+New hot cues get Serato DJ Pro's colours, and the pads show each cue's colour.
+
+The mixer section (gain, EQ, filter, faders, crossfader, headphone cue, mic, MAIN/BOOTH) is analog/DSP inside the
+ONE and needs no mapping.
+
+## How it was made
+
+* Every control recorded on Linux (`aseqdump`), the start-up dump and motor commands recorded from Serato DJ Pro on
+  Windows with Wireshark/USBPcap (`tools/serato-capture/` and `docs/capture-serato.md` at the top of the repo). No
+  Serato or Rane code or documents are used.
+* The ONE answers Serato's start-up messages without any check: `F0 00 20 7F 03 F7` (start), `F0 00 20 7F 00 F7`
+  (report every control), then `F0 00 20 7F 05 F7` about 4 times a second (keep-alive).
+* The platter speaks the same format as the Numark NS7 (encoder CC 0x06 + 2,822,400 Hz clock in pitch bend,
+  3600 counts per turn), so the script is **built from the NS7 mapping's platter engine**:
+  `python3 tools/build_js.py` (engine from `../numark-ns7`, Rane parts in `src/`), then `python3 tools/gen_xml.py`.
+* Tests: `node test/test-mock.js mapping/Rane-ONE-Serato-style.js`.
+
+## Still to check on the hardware
+
+Pitch fader direction, the order of the pad mode buttons (from left to right: Hot Cue, Saved Loop, Roll, Sampler,
+Slicer is assumed), what SHIFT does to the deck buttons (the ONE shifts the pad notes itself; other buttons are
+assumed to keep their notes), the NEEDLE strip, FX TAP and BEATS (not mapped yet).

@@ -1,0 +1,434 @@
+
+// ======== Rane ONE ========
+
+// motor: 3600 counts per platter turn at 33 1/3 = 1411.2 clock ticks per count
+// (measured on DJ Soul Rebel's ONE 2026-12-10: 1410). Each deck re-measures its
+// own motor while it plays untouched (calibrate()).
+RONE.TICKS_PER_COUNT = [1411.2, 1411.2];
+
+// lights: deck buttons glow dim (1) when off, bright (0x7F) when on, as in Serato
+RONE.DIM = 0x01;
+RONE.BRIGHT = 0x7F;
+RONE.OUT = {
+    deck: [0, 1].map(function(i) {
+        return {
+            btn: 0x90 + i, pad: 0x94 + i, cc: 0xB0 + i,
+            play: 0x00, cue: 0x01, sync: 0x02, bendDown: 0x0B, bendUp: 0x0C,
+            censor: 0x10, pfl: 0x1B, range: 0x2B,
+            slip: 0x09, loop: 0x3F, half: 0x34, dbl: 0x35, paramL: 0x28, paramR: 0x29,
+            vu: 0x35, stopTime: 0x48,
+        };
+    }),
+};
+RONE.MOTOR = {start: 0x43, stop: 0x44, softStart: 0x43, softStop: 0x44};
+
+// pad modes: button note (pad channel) -> name, light colours (dim, bright) as Serato sends them
+RONE.PAD_MODES = {
+    0x00: {name: "hotcue", dim: 21, bright: 63},
+    0x0D: {name: "loop", dim: 4, bright: 28},
+    0x07: {name: "roll", dim: 5, bright: 15},
+    0x0B: {name: "sampler", dim: 17, bright: 18},
+    0x0C: {name: "jump", dim: 16, bright: 48},
+};
+RONE.PAD_FIRST = 0x14;          // pads 1-8: 0x14-0x1B; with SHIFT the ONE sends 0x1C-0x23
+RONE.LOOP_SIZES = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
+RONE.ROLL_SIZES = [0.03125, 0.0625, 0.125, 0.25, 0.5, 1, 2, 4];
+RONE.JUMP_SIZES = [1, 2, 4, 8];  // top row jumps forward, bottom row back
+
+RONE.ledBtn = function(i, note, on) {
+    midi.sendShortMsg(0x90 + i, note, on ? RONE.BRIGHT : RONE.DIM);
+};
+RONE.ledPad = function(i, note, value) {
+    midi.sendShortMsg(0x94 + i, note, value);
+};
+// pad colour: 2 bits each of red, green, blue (0bRRGGBB), from Mixxx's 0xRRGGBB
+RONE.padColor = function(rgb) {
+    var q = function(c) { return c >> 6; };
+    return (q((rgb >> 16) & 0xFF) << 4) | (q((rgb >> 8) & 0xFF) << 2) | q(rgb & 0xFF);
+};
+
+RONE.shift = false;
+
+// ---- init / shutdown --------------------------------------------------------
+RONE.init = function(_id, _debugging) {
+    console.warn("RONE version " + RONE.VERSION + " loaded");
+    RONE.connections = [];
+    RONE.decks = [new RONE.Deck(0), new RONE.Deck(1)];
+    RONE.decks.forEach(function(d) {
+        d.padMode = 0x00;
+        d.sizeShift = 0;
+        d.connectLeds();
+        d.updatePads();
+    });
+    engine.softTakeover("[Channel1]", "rate", true);
+    engine.softTakeover("[Channel2]", "rate", true);
+    // what Serato sends when it connects: start, then "report every control"
+    // (the ONE answers with the position of every knob, fader and switch)
+    midi.sendSysexMsg([0xF0, 0x00, 0x20, 0x7F, 0x03, 0xF7], 6);
+    midi.sendSysexMsg([0xF0, 0x00, 0x20, 0x7F, 0x00, 0xF7], 6);
+    // ... and this keep-alive about 4 times a second
+    RONE.keepAlive = engine.beginTimer(260, function() {
+        midi.sendSysexMsg([0xF0, 0x00, 0x20, 0x7F, 0x05, 0xF7], 6);
+    });
+    engine.beginTimer(1500, function() { RONE.setFocus(RONE.SIDEBAR); }, true);
+};
+
+RONE.shutdown = function() {
+    if (RONE.keepAlive) { engine.stopTimer(RONE.keepAlive); }
+    RONE.decks.forEach(function(d) {
+        d.motor(RONE.MOTOR.stop);
+        if (d.timer) { engine.stopTimer(d.timer); }
+        var o = d.out;
+        [o.play, o.cue, o.sync, o.bendDown, o.bendUp, o.censor, o.range].forEach(function(n) {
+            midi.sendShortMsg(o.btn, n, 0x00);
+        });
+        for (var p = 0; p < 16; p++) { RONE.ledPad(d.index, RONE.PAD_FIRST + p, 0x00); }
+        Object.keys(RONE.PAD_MODES).forEach(function(n) { RONE.ledPad(d.index, Number(n), 0x00); });
+        [o.slip, o.loop, o.half, o.dbl, o.paramL, o.paramR].forEach(function(n) { RONE.ledPad(d.index, n, 0x00); });
+        midi.sendShortMsg(o.cc, o.vu, 0x00);
+    });
+};
+
+// ---- lights -------------------------------------------------------------------
+RONE.Deck.prototype.connectLeds = function() {
+    var self = this, o = this.out, g = this.group, i = this.index;
+    RONE.connect(g, "play_indicator", function(v) { RONE.ledBtn(i, o.play, v); });
+    var c = engine.makeConnection(g, "play", function(v) { self.integrate(); self.onPlay(v); self.integrate(); });
+    if (c) { RONE.connections.push(c); }
+    c = engine.makeConnection(g, "playposition", function(v) { self.onPosition(v); });
+    if (c) { RONE.connections.push(c); }
+    ["rate_ratio", "reverse", "scratch2_enable"].forEach(function(k) {
+        var rc = engine.makeConnection(g, k, function() { self.integrate(); });
+        if (rc) { RONE.connections.push(rc); }
+    });
+    c = engine.makeConnection(g, "duration", function() { self.parkedAtCue = false; self.loadAt = Date.now(); });
+    if (c) { RONE.connections.push(c); }
+    c = engine.makeConnection(g, "track_loaded", function() { self.loadAt = Date.now(); });
+    if (c) { RONE.connections.push(c); }
+    RONE.connect(g, "cue_indicator", function(v) { RONE.ledBtn(i, o.cue, v); });
+    RONE.connect(g, "sync_enabled", function(v) { RONE.ledBtn(i, o.sync, v); });
+    RONE.connect(g, "keylock", function(v) { RONE.ledBtn(i, o.range, v); });
+    RONE.connect(g, "reverse", function(v) { RONE.ledBtn(i, o.censor, v); });
+    RONE.connect(g, "pfl", function(v) { RONE.ledBtn(i, o.pfl, v); });
+    RONE.connect(g, "slip_enabled", function(v) { RONE.ledPad(i, o.slip, v ? RONE.BRIGHT : RONE.DIM); });
+    RONE.connect(g, "loop_enabled", function(v) {
+        RONE.ledPad(i, o.loop, v ? RONE.BRIGHT : RONE.DIM);
+        self.updatePads();
+    });
+    RONE.connect(g, "beatloop_size", function() { self.updatePads(); });
+    RONE.connect(g, "beatjump_size", function() { self.updatePads(); });
+    RONE.connect(g, "VuMeter", function(v) { midi.sendShortMsg(o.cc, o.vu, Math.round(v * 7)); });
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach(function(n) {
+        var hc = engine.makeConnection(g, "hotcue_" + n + "_status", function(v) {
+            self.onCueStatus(n, v);
+            self.updatePads();
+        });
+        if (hc) { RONE.connections.push(hc); }
+        hc = engine.makeConnection(g, "hotcue_" + n + "_color", function() { self.updatePads(); });
+        if (hc) { RONE.connections.push(hc); }
+        hc = engine.makeConnection("[Sampler" + n + "]", "track_loaded", function() { self.updatePads(); });
+        if (hc) { RONE.connections.push(hc); }
+        hc = engine.makeConnection("[Sampler" + n + "]", "play_indicator", function() { self.updatePads(); });
+        if (hc) { RONE.connections.push(hc); }
+    });
+    [o.half, o.dbl, o.paramL, o.paramR].forEach(function(n) { RONE.ledPad(i, n, RONE.DIM); });
+    RONE.ledBtn(i, o.bendDown, false);
+    RONE.ledBtn(i, o.bendUp, false);
+};
+
+RONE.Deck.prototype.motor = function(cc) {
+    midi.sendShortMsg(this.out.cc, cc, 0x7F);
+};
+
+RONE.Deck.prototype.updateMotorLed = function() {};
+
+// pad lights for the current mode
+RONE.Deck.prototype.updatePads = function() {
+    if (this.padMode === undefined) { return; }
+    var i = this.index, g = this.group, mode = RONE.PAD_MODES[this.padMode];
+    Object.keys(RONE.PAD_MODES).forEach(function(n) {
+        var m = RONE.PAD_MODES[n];
+        RONE.ledPad(i, Number(n), m === mode ? m.bright : m.dim);
+    });
+    for (var p = 0; p < 8; p++) {
+        var v = 0;
+        if (mode.name === "hotcue") {
+            if (engine.getValue(g, "hotcue_" + (p + 1) + "_status")) {
+                v = RONE.padColor(engine.getValue(g, "hotcue_" + (p + 1) + "_color"));
+                if (!v) { v = 63; }
+            }
+        } else if (mode.name === "loop") {
+            var size = this.padSize(RONE.LOOP_SIZES, p);
+            var on = engine.getValue(g, "loop_enabled") && Math.abs(engine.getValue(g, "beatloop_size") - size) < 1e-6;
+            v = on ? mode.bright : mode.dim;
+        } else if (mode.name === "roll") {
+            v = mode.dim;
+        } else if (mode.name === "sampler") {
+            var s = "[Sampler" + (p + 1) + "]";
+            v = engine.getValue(s, "play_indicator") ? mode.bright : (engine.getValue(s, "track_loaded") ? mode.dim : 0);
+        } else if (mode.name === "jump") {
+            v = mode.dim;
+        }
+        RONE.ledPad(i, RONE.PAD_FIRST + p, v);
+        RONE.ledPad(i, RONE.PAD_FIRST + 8 + p, v);
+    }
+};
+
+// PARAMETER < > move loop / roll sizes and beat-jump sizes by factors of 2
+RONE.Deck.prototype.padSize = function(list, p) {
+    return list[p] * Math.pow(2, this.sizeShift);
+};
+
+// ---- buttons ----------------------------------------------------------------
+RONE.shiftButton = function(_ch, _ctl, value, status) {
+    RONE.shift = RONE.pressed(value, status);
+};
+
+// SHIFT + PLAY: stutter (back to the cue point and keep playing)
+RONE.playButton = function(ch, ctl, value, status, group) {
+    if (RONE.shift) {
+        if (RONE.pressed(value, status)) {
+            var d = RONE.deck(group);
+            d.exactly(function() { engine.setValue(group, "cue_gotoandplay", 1); });
+            d.jumped();
+        }
+        return;
+    }
+    RONE.play(ch, ctl, value, status, group);
+};
+
+// SHIFT + CUE: back to the start of the track
+RONE.cueButton = function(ch, ctl, value, status, group) {
+    if (RONE.shift) {
+        if (RONE.pressed(value, status)) {
+            RONE.deck(group).jumped();
+            engine.setValue(group, "start", 1);
+        }
+        return;
+    }
+    RONE.cue(ch, ctl, value, status, group);
+};
+
+// SYNC; SHIFT + SYNC: sync off and tempo back to the track's own
+RONE.sync = function(_ch, _ctl, value, status, group) {
+    if (!RONE.pressed(value, status)) { return; }
+    if (RONE.shift) {
+        engine.setValue(group, "sync_enabled", 0);
+        engine.setValue(group, "rate_set_zero", 1);
+    } else {
+        script.toggleControl(group, "sync_enabled");
+    }
+};
+
+// RANGE: pitch range; SHIFT + RANGE: key lock
+RONE.range = function(_ch, _ctl, value, status, group) {
+    if (!RONE.pressed(value, status)) { return; }
+    if (RONE.shift) {
+        script.toggleControl(group, "keylock");
+    } else {
+        RONE.pitchRange(_ch, _ctl, value, status, group);
+    }
+};
+
+// PITCH BEND - / +; SHIFT: key down / up
+RONE.bend = function(dir) {
+    return function(_ch, _ctl, value, status, group) {
+        var d = RONE.deck(group), down = RONE.pressed(value, status);
+        RONE.ledBtn(d.index, dir < 0 ? d.out.bendDown : d.out.bendUp, down);
+        if (RONE.shift) {
+            if (down) { engine.setValue(group, dir < 0 ? "pitch_down" : "pitch_up", 1); }
+            return;
+        }
+        engine.setValue(group, dir < 0 ? "rate_temp_down" : "rate_temp_up", down ? 1 : 0);
+    };
+};
+RONE.bendDownButton = RONE.bend(-1);
+RONE.bendUpButton = RONE.bend(1);
+
+// CENSOR: plays backwards while held, then carries on where it would have been;
+// SHIFT + CENSOR: reverse on/off
+RONE.censor = function(_ch, _ctl, value, status, group) {
+    var down = RONE.pressed(value, status);
+    var d = RONE.deck(group);
+    if (RONE.shift) {
+        if (!down) { return; }
+        d.reverse = !d.reverse;
+        engine.setValue(group, "reverse", d.reverse ? 1 : 0);
+        return;
+    }
+    engine.setValue(group, "reverseroll", down ? 1 : 0);
+};
+
+// SLIP; SHIFT + SLIP: motor on/off (vinyl / CDJ-style platter)
+RONE.slip = function(_ch, _ctl, value, status, group) {
+    if (!RONE.pressed(value, status)) { return; }
+    var d = RONE.deck(group);
+    if (!RONE.shift) {
+        script.toggleControl(group, "slip_enabled");
+        return;
+    }
+    d.motorOn = !d.motorOn;
+    d.endScratch();
+    d.spinup = false;
+    d.braking = false;
+    if (d.motorOn) {
+        if (engine.getValue(group, "play")) { d.motor(RONE.MOTOR.softStart); }
+    } else {
+        d.motor(RONE.MOTOR.stop);
+    }
+};
+
+// STOP TIME: the ONE brakes the platter itself; Serato sends it the knob value
+RONE.stopTime = function(_ch, _ctl, value, _status, group) {
+    var d = RONE.deck(group);
+    midi.sendShortMsg(d.out.cc, d.out.stopTime, value);
+};
+
+// headphone CUE: the ONE does the headphone mix itself; keep the skin in step
+RONE.pflButton = function(_ch, _ctl, value, status, group) {
+    if (RONE.pressed(value, status)) { script.toggleControl(group, "pfl"); }
+};
+
+// ---- loops ------------------------------------------------------------------
+// LOOP: auto loop on / off; SHIFT: reloop
+RONE.loopButton = function(_ch, _ctl, value, status, group) {
+    if (!RONE.pressed(value, status)) { return; }
+    var d = RONE.deck(group);
+    if (RONE.shift || engine.getValue(group, "loop_enabled")) {
+        engine.setValue(group, "reloop_toggle", 1);
+    } else {
+        engine.setValue(group, "beatloop_activate", 1);
+    }
+    d.jumped();
+};
+// 1/2 X; SHIFT: loop in
+RONE.loopHalfButton = function(_ch, _ctl, value, status, group) {
+    var d = RONE.deck(group), down = RONE.pressed(value, status);
+    RONE.ledPad(d.index, d.out.half, down ? RONE.BRIGHT : RONE.DIM);
+    if (RONE.shift) { engine.setValue(group, "loop_in", down ? 1 : 0); return; }
+    if (down) { engine.setValue(group, "loop_halve", 1); }
+};
+// 2X; SHIFT: loop out
+RONE.loopDoubleButton = function(_ch, _ctl, value, status, group) {
+    var d = RONE.deck(group), down = RONE.pressed(value, status);
+    RONE.ledPad(d.index, d.out.dbl, down ? RONE.BRIGHT : RONE.DIM);
+    if (RONE.shift) { engine.setValue(group, "loop_out", down ? 1 : 0); return; }
+    if (down) { engine.setValue(group, "loop_double", 1); }
+};
+
+// ---- pads ---------------------------------------------------------------------
+RONE.padModeButton = function(_ch, ctl, value, status, group) {
+    if (!RONE.pressed(value, status)) { return; }
+    var d = RONE.deck(group);
+    d.padMode = ctl;
+    d.updatePads();
+};
+
+RONE.parameter = function(dir) {
+    return function(_ch, _ctl, value, status, group) {
+        var d = RONE.deck(group), down = RONE.pressed(value, status);
+        RONE.ledPad(d.index, dir < 0 ? d.out.paramL : d.out.paramR, down ? RONE.BRIGHT : RONE.DIM);
+        if (!down) { return; }
+        d.sizeShift = Math.max(-3, Math.min(3, d.sizeShift + dir));
+        d.updatePads();
+    };
+};
+RONE.parameterLeft = RONE.parameter(-1);
+RONE.parameterRight = RONE.parameter(1);
+
+RONE.pad = function(_ch, ctl, value, status, group) {
+    var d = RONE.deck(group);
+    var idx = ctl - RONE.PAD_FIRST;
+    var shifted = idx >= 8 || RONE.shift;
+    var p = idx % 8, n = p + 1;
+    var down = RONE.pressed(value, status);
+    var mode = RONE.PAD_MODES[d.padMode].name;
+    if (mode === "hotcue") {
+        if (shifted) {
+            if (down) { engine.setValue(group, "hotcue_" + n + "_clear", 1); }
+            return;
+        }
+        RONE.log(d, "HOT " + n + (down ? " down" : " up"));
+        d.hold(down);
+        var key = "hotcue_" + n + "_activate";
+        d.exactly(function() { engine.setValue(group, key, down ? 1 : 0); });
+        d.jumped();
+    } else if (mode === "loop") {
+        if (!down) { return; }
+        var size = d.padSize(RONE.LOOP_SIZES, p);
+        engine.setValue(group, "beatloop_size", size);
+        engine.setValue(group, shifted ? "beatlooproll_activate" : "beatloop_" + size + "_toggle", 1);
+        d.jumped();
+    } else if (mode === "roll") {
+        engine.setValue(group, "beatlooproll_" + d.padSize(RONE.ROLL_SIZES, p) + "_activate", down ? 1 : 0);
+        d.jumped();
+        RONE.ledPad(d.index, ctl, down ? RONE.PAD_MODES[d.padMode].bright : RONE.PAD_MODES[d.padMode].dim);
+    } else if (mode === "sampler") {
+        if (!down) { return; }
+        var s = "[Sampler" + n + "]";
+        if (shifted) {
+            engine.setValue(s, engine.getValue(s, "play") ? "stop" : "eject", 1);
+        } else if (engine.getValue(s, "track_loaded")) {
+            engine.setValue(s, "cue_gotoandplay", 1);
+        } else {
+            engine.setValue(s, "LoadSelectedTrack", 1);
+        }
+    } else if (mode === "jump") {
+        RONE.ledPad(d.index, ctl, down ? RONE.PAD_MODES[d.padMode].bright : RONE.PAD_MODES[d.padMode].dim);
+        if (!down) { return; }
+        var beats = RONE.JUMP_SIZES[p % 4] * Math.pow(2, d.sizeShift);
+        d.jumped();
+        engine.setValue(group, "beatjump", p < 4 ? beats : -beats);
+    }
+};
+
+// ---- FX -----------------------------------------------------------------------
+// left paddle -> FX unit 1 on deck 1, right paddle -> FX unit 2 on deck 2;
+// FX1-FX3 arm the three effects of unit 1, FX4-FX6 those of unit 2. The ONE
+// reports every arm state with each paddle move, and when asked at start-up.
+RONE.fxPaddle = function(_ch, _ctl, value, status, group) {
+    var i = RONE.deckIndex(group);
+    engine.setValue("[EffectRack1_EffectUnit" + (i + 1) + "]", "group_" + group + "_enable",
+        RONE.pressed(value, status) ? 1 : 0);
+};
+RONE.fxArm = function(_ch, ctl, value, status, _group) {
+    var unit = ctl < 3 ? 1 : 2, slot = (ctl % 3) + 1;
+    engine.setValue("[EffectRack1_EffectUnit" + unit + "_Effect" + slot + "]", "enabled",
+        RONE.pressed(value, status) ? 1 : 0);
+};
+RONE.fxDepth = function(_ch, _ctl, value) {
+    engine.setParameter("[EffectRack1_EffectUnit1]", "super1", value / 127);
+    engine.setParameter("[EffectRack1_EffectUnit2]", "super1", value / 127);
+};
+
+// ---- library ------------------------------------------------------------------
+// Each deck's SCROLL/LOAD knob browses (SHIFT: 10 at a time); pushing it loads
+// that deck (pushed twice quickly: instant doubles); BACK goes to the crates.
+RONE.SIDEBAR = 2;
+RONE.TRACKS = 3;
+RONE.focus = function() { return engine.getValue("[Library]", "focused_widget"); };
+RONE.setFocus = function(w) { engine.setValue("[Library]", "focused_widget", w); };
+
+RONE.scroll = function(_ch, _ctl, value) {
+    var f = RONE.focus();
+    if (f !== RONE.SIDEBAR && f !== RONE.TRACKS) { RONE.setFocus(RONE.TRACKS); }
+    var steps = value - 0x40;
+    engine.setValue("[Library]", "MoveVertical", steps * (RONE.shift ? 10 : 1));
+};
+RONE.scrollPush = function(ch, ctl, value, status, group) {
+    if (RONE.focus() === RONE.SIDEBAR) {
+        if (RONE.pressed(value, status)) { RONE.setFocus(RONE.TRACKS); }
+        return;
+    }
+    RONE.loadDeck(ch, ctl, value, status, group);
+};
+RONE.back = function(_ch, _ctl, value, status) {
+    if (!RONE.pressed(value, status)) { return; }
+    if (RONE.shift) {
+        engine.setValue("[Library]", "AutoDjAddBottom", 1);
+    } else if (RONE.focus() === RONE.SIDEBAR) {
+        engine.setValue("[Library]", "MoveLeft", 1);
+    } else {
+        RONE.setFocus(RONE.SIDEBAR);
+    }
+};
