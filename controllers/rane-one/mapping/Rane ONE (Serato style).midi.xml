@@ -1794,7 +1794,7 @@
                 <group>[Master]</group>
                 <key>RONE.fxDepth</key>
                 <status>0xBF</status>
-                <midino>0x08</midino>
+                <midino>0x04</midino>
                 <options>
                     <script-binding/>
                 </options>
@@ -1803,7 +1803,7 @@
                 <group>[Master]</group>
                 <key>RONE.crossfader</key>
                 <status>0xBF</status>
-                <midino>0x04</midino>
+                <midino>0x08</midino>
                 <options>
                     <script-binding/>
                 </options>

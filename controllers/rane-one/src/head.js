@@ -9,9 +9,9 @@
 //   0x90+i deck buttons, 0xB0+i deck knobs/faders/platter, 0xE0+i platter clock,
 //   0x94+i pads + pad-mode/loop/slip buttons, 0x98+i FX paddle + FX1-6 arm states,
 //   0x9F/0xBF global (Shift, FX tap/depth/beats, front panel), 0xBE front panel.
-// The ONE mixes audio itself (gain, EQ, filter, faders, crossfader, cue): Mixxx
-// sends deck 1 to USB outputs 1-2 and deck 2 to 3-4 (Preferences > Sound
-// Hardware > Output: "Deck 1" and "Deck 2"); the mixer knobs need no mapping.
+// Mixxx mixes, as Serato does: gain, EQ, filter, faders and crossfader only send
+// MIDI (crossfader = 0xBF CC 0x08, FX DEPTH = 0xBF CC 0x04). Main mix -> USB
+// outputs 1-2, headphone cue -> 3-4; the ONE's CUE MIX knob blends the two.
 //
 // Platter: same format as the NS7's (encoder count CC 0x06, wraps at 128, plus a
 // 14-bit 2,822,400 Hz clock in pitch bend), about 3600 counts per turn. Serato

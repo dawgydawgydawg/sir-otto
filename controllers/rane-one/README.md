@@ -51,8 +51,6 @@ Ubuntu 24.04 / Mint 22: install `linux-generic-hwe-24.04`.
 
 New hot cues get Serato DJ Pro's colours, and the pads show each cue's colour.
 
-The mixer section (gain, EQ, filter, faders, crossfader, headphone cue, mic, MAIN/BOOTH) is analog/DSP inside the
-ONE and needs no mapping.
 
 ## How it was made
 

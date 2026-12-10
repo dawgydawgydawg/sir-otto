@@ -25,7 +25,7 @@ PAD_BUTTONS += [("pad", 0x14 + p) for p in range(16)]
 DECK_CCS = [("scroll", 0x00), ("platterEncoder", 0x06), ("pitch", 0x09), ("pitch", 0x29), ("stopTime", 0x48),
             ("level", 0x16), ("eqHigh", 0x17), ("eqMid", 0x18), ("eqLow", 0x19), ("filter", 0x1A),
             ("channelFader", 0x1C)]
-GLOBAL_CCS = [(0xBF, "crossfader", 0x04), (0xBF, "faderContourKnob", 0x1D), (0xBF, "xfaderContourKnob", 0x1E),
+GLOBAL_CCS = [(0xBF, "crossfader", 0x08), (0xBF, "faderContourKnob", 0x1D), (0xBF, "xfaderContourKnob", 0x1E),
               (0xBF, "splitCue", 0x2D), (0xBF, "faderReverseSwitch", 0x48), (0xBF, "faderReverseSwitch", 0x49),
               (0xBF, "xfaderReverseSwitch", 0x4A),
               # reported at start-up; one of them is the source switches: re-send the lights
@@ -66,7 +66,7 @@ def main():
     for n in (3, 4, 5):
         rows += note("[Master]", "fxArm", 9, n)
     rows += note("[Master]", "shiftButton", 15, 0x32)
-    rows.append(control("[Master]", "fxDepth", 0xBF, 0x08))
+    rows.append(control("[Master]", "fxDepth", 0xBF, 0x04))
     for st, fn, cc in GLOBAL_CCS:
         rows.append(control("[Master]", fn, st, cc))
 
