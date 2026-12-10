@@ -5,6 +5,9 @@ built-in mixer. Class-compliant audio (UAC2, 4 out / 6 in, 48 kHz) and USB-MIDI,
 
 **Status: v0.2, in testing on the hardware.** Controller testing, vinyl and turntablism: **DJ Soul Rebel**.
 
+**[How the Rane ONE works (a map)](docs/how-the-one-works.md)**: sound routing, every control's MIDI address,
+the FX buttons' quirks, start-up, and what is still open.
+
 ## Setup
 
 1. Copy `mapping/Rane-ONE-Serato-style.js` and `mapping/Rane ONE (Serato style).midi.xml` into your Mixxx
