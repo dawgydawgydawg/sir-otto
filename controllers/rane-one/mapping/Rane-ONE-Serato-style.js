@@ -21,7 +21,7 @@
 // motor self-calibration) is the NS7 mapping's, unchanged.
 
 var RONE = {};
-RONE.VERSION = "0.1";
+RONE.VERSION = "0.2";
 RONE.DEBUG = true;              // diagnostic lines in Mixxx's log (mixxx.log)
 RONE.log = function(d, what) {
     if (!RONE.DEBUG) { return; }

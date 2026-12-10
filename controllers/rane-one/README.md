@@ -3,7 +3,7 @@
 Rane ONE (MK1, USB `1cc5:0022`): 2 decks with 7.2" motorized platters, performance pads, FX paddles and a
 built-in mixer. Class-compliant audio (UAC2, 4 out / 6 in, 48 kHz) and USB-MIDI, so **no driver is needed on Linux**.
 
-**Status: v0.1, first hardware test pending.** Controller testing, vinyl and turntablism: **DJ Soul Rebel**.
+**Status: v0.2, in testing on the hardware.** Controller testing, vinyl and turntablism: **DJ Soul Rebel**.
 
 ## Setup
 

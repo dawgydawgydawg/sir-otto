@@ -15,7 +15,7 @@ Built for, and tested on paid-gig gear by, **DJ Soul Rebel**.
 | **Numark NS7** (original, 2 decks, motorized platters) | [`controllers/numark-ns7`](controllers/numark-ns7) | **working** (v0.11): vinyl mode with drift-free scratching, Serato cue / hot cue behaviour, Serato cue colours, instant doubles, per-deck motor calibration, lights, Serato-style library buttons |
 | **Serato-style skin** | [`skins/serato-style`](skins/serato-style) | **working** (v0.5): Serato's Vertical / Horizontal / Extended / Library display modes, Serato cue pads, virtual decks, DJ-FX panel |
 | Numark NSFX (the NS7's effects add-on) | [`controllers/numark-nsfx`](controllers/numark-nsfx) | planned |
-| Rane ONE | [`controllers/rane-one`](controllers/rane-one) | v0.1: platters (shared engine with the NS7), Serato cue logic, pad modes, loops, FX paddles; first hardware test pending |
+| Rane ONE | [`controllers/rane-one`](controllers/rane-one) | v0.2, in testing: platters (shared engine with the NS7), Serato cue logic, pad modes, loops, FX paddles, mixer with scratch crossfader |
 
 Tested on **Mixxx 2.5.6** under **Linux Mint 22**. The mappings and the skin are ordinary Mixxx files, so they should
 also work with Mixxx 2.5 on macOS and Windows (there the NS7 needs Numark's own driver).
