@@ -49,9 +49,15 @@ adopt_current() {
     done <<<"$CONTROLLERS"
 }
 
-# The parts of a sound setup that matter (rate, buffer, what goes where), one per line.
+# The parts of a sound setup that matter (device, rate, buffer, what goes where), one per line,
+# independent of attribute order (Mixxx writes the attributes in a different order each time).
 essence() {
-    grep -o 'samplerate="[0-9]*"\|latency="[0-9]*"\|<\(output\|input\)[^>]*>\|SoundDevice name="[^"]*"' "$1" 2>/dev/null | sort
+    awk '
+        function attr(n,   v) { if (match($0, n "=\"[^\"]*\"")) { v = substr($0, RSTART, RLENGTH); sub(/^[^=]*=/, "", v); return v } return "-" }
+        /<SoundManagerConfig/ { print "rate", attr("samplerate"), "buffer", attr("latency") }
+        /<SoundDevice/        { print "device", attr("name") }
+        /<(output|input)/     { print ($0 ~ /<output/ ? "out" : "in"), attr("type"), attr("index"), attr("channel"), attr("channel_count") }
+    ' "$1" 2>/dev/null | sort
 }
 
 # A saved setup that is just an older default of ours was not your choice:
@@ -86,53 +92,59 @@ run_mixxx() {   # like Mixxx's own menu entry: pause the desktop sound server wh
     mixxx "$@"
 }
 
-choice=""
-args=()
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --controller) choice="${2:-}"; shift 2 ;;
-        --status) mkdir -p "$PROFILES"; status; exit 0 ;;
-        *) args+=("$1"); shift ;;
-    esac
-done
+# All of the work is in main(), so bash has read the whole file before Mixxx starts:
+# updating this file while Mixxx runs can't change what the running launcher does.
+main() {
+    choice=""
+    args=()
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --controller) choice="${2:-}"; shift 2 ;;
+            --status) mkdir -p "$PROFILES"; status; return 0 ;;
+            *) args+=("$1"); shift ;;
+        esac
+    done
 
-mkdir -p "$PROFILES" "$MIXXX_DIR"
-exec 9>"$PROFILES/.lock"
-if ! flock -w 30 9; then
-    log "another Mixxx start is still busy; starting without switching sound setups"
-    run_mixxx "${args[@]}"; exit $?
-fi
-
-adopt_current
-
-if [ -z "$choice" ]; then
-    mapfile -t found < <(plugged_ids)
-    if [ ${#found[@]} -gt 1 ] && command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-        rows=(); for id in "${found[@]}"; do rows+=("$id" "$(field "$id" 3)"); done
-        choice=$(zenity --list --title="sir-otto" --text="Which controller are you playing on?" \
-            --column=id --column=Controller --hide-column=1 --print-column=1 \
-            --width=360 --height=220 --timeout=20 "${rows[@]}" 2>/dev/null) || choice=""
+    mkdir -p "$PROFILES" "$MIXXX_DIR"
+    exec 9>"$PROFILES/.lock"
+    if ! flock -w 30 9; then
+        log "another Mixxx start is still busy; starting without switching sound setups"
+        run_mixxx "${args[@]}"; return $?
     fi
-    [ -n "$choice" ] || choice="${found[0]:-}"
-fi
 
-if [ -n "$choice" ]; then
-    drop_superseded "$choice"
-    if [ -s "$PROFILES/$choice.xml" ]; then
-        cp "$PROFILES/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): your saved sound setup"
-    elif [ -s "$DEFAULTS/$choice.xml" ]; then
-        cp "$DEFAULTS/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): default sound setup"
+    adopt_current
+
+    if [ -z "$choice" ]; then
+        mapfile -t found < <(plugged_ids)
+        if [ ${#found[@]} -gt 1 ] && command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+            rows=(); for id in "${found[@]}"; do rows+=("$id" "$(field "$id" 3)"); done
+            choice=$(zenity --list --title="sir-otto" --text="Which controller are you playing on?" \
+                --column=id --column=Controller --hide-column=1 --print-column=1 \
+                --width=360 --height=220 --timeout=20 "${rows[@]}" 2>/dev/null) || choice=""
+        fi
+        [ -n "$choice" ] || choice="${found[0]:-}"
+    fi
+
+    if [ -n "$choice" ]; then
+        drop_superseded "$choice"
+        if [ -s "$PROFILES/$choice.xml" ]; then
+            cp "$PROFILES/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): your saved sound setup"
+        elif [ -s "$DEFAULTS/$choice.xml" ]; then
+            cp "$DEFAULTS/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): default sound setup"
+        else
+            log "$(field "$choice" 3): no saved setup yet, using Mixxx's current one"
+        fi
     else
-        log "$(field "$choice" 3): no saved setup yet, using Mixxx's current one"
+        log "no known controller plugged in; using Mixxx's current sound setup"
     fi
-else
-    log "no known controller plugged in; using Mixxx's current sound setup"
-fi
 
-run_mixxx "${args[@]}"; rc=$?
+    run_mixxx "${args[@]}"; rc=$?
 
-if [ -n "$choice" ] && [ -s "$SOUNDCONF" ]; then
-    cp "$SOUNDCONF" "$PROFILES/$choice.xml.tmp" && mv "$PROFILES/$choice.xml.tmp" "$PROFILES/$choice.xml" \
-        && log "saved the sound setup for $(field "$choice" 3)"
-fi
-exit $rc
+    if [ -n "$choice" ] && [ -s "$SOUNDCONF" ]; then
+        cp "$SOUNDCONF" "$PROFILES/$choice.xml.tmp" && mv "$PROFILES/$choice.xml.tmp" "$PROFILES/$choice.xml" \
+            && log "saved the sound setup for $(field "$choice" 3)"
+    fi
+    return $rc
+}
+
+main "$@"; exit $?
