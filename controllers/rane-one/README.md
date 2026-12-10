@@ -16,6 +16,13 @@ built-in mixer. Class-compliant audio (UAC2, 4 out / 6 in, 48 kHz) and USB-MIDI,
    - Main: none (the ONE's MAIN / BOOTH / headphone outputs come from its own mixer)
    - On the ONE, set the two source switches to **USB A** / **USB B**.
 
+   Using the NS7 too? Its sound setup is different (44.1 kHz, Main + Booth). The
+   [sir-otto launcher](../../tools/launcher) switches between them for you, by what is plugged in.
+
+**Linux kernel 6.12 or newer is needed for the sound** (the MIDI works on any kernel). The ONE describes its
+audio in two separate parts, and older kernels skip the audio (`bogus bTerminalLink` in the kernel log).
+Ubuntu 24.04 / Mint 22: install `linux-generic-hwe-24.04`.
+
 ## What it does
 
 | Control | Plain | With SHIFT |

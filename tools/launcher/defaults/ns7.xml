@@ -1,0 +1,8 @@
+<!DOCTYPE SoundManagerConfig>
+<SoundManagerConfig sync_buffers="2" deck_count="2" force_network_clock="0" samplerate="44100" api="ALSA" latency="5">
+ <SoundDevice name="Numark USB Audio Device: -" alsaHwDevice="" portAudioIndex="0">
+  <input index="0" type="Vinyl Control" channel_count="2" channel="0"/>
+  <output index="0" type="Master" channel_count="2" channel="0"/>
+  <output index="0" type="Booth" channel_count="2" channel="2"/>
+ </SoundDevice>
+</SoundManagerConfig>

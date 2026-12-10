@@ -37,6 +37,9 @@ skins/
     build/Serato/         the finished skin you install (skin.xml, style.qss, images)
     tools/gen_skin.py     generates the skin; colours and sizes live at the top of this file
     tools/render.sh       screenshots the skin in a real Mixxx on a virtual screen (for development)
+tools/
+  launcher/               starts Mixxx with the right sound setup for the controller that is plugged in
+  serato-capture/         tools for recording what Serato sends a controller (USB captures)
 docs/
   linux-setup.md          Mixxx 2.5 + the NS7 driver on Linux, step by step
   history.md              how the project came about
@@ -60,6 +63,10 @@ Serato rather than Mixxx's defaults. All of this is checked by `test/test-mock.j
    Controllers → your NS7 → Load Mapping → **Numark NS7 (Serato style)** → tick Enabled → Apply.
 4. **Skin**: copy the folder `skins/serato-style/build/Serato` to `~/.mixxx/skins/Serato`, then Preferences →
    Interface → Skin → **Serato**. Use the buttons at the top left to switch display mode.
+
+5. **More than one controller?** Each needs its own sound setup (the Rane ONE mixes the audio itself, the NS7
+   doesn't). `sh tools/launcher/install.sh` makes the Mixxx icon pick the right one by what is plugged in and
+   remember your changes per controller. See [`tools/launcher`](tools/launcher).
 
 ## Make Mixxx feel like Serato (Preferences)
 

@@ -1,0 +1,118 @@
+#!/bin/bash
+# sir-otto-mixxx: start Mixxx with the sound settings of the controller that is plugged in.
+#
+# Mixxx keeps one sound setup (~/.mixxx/soundconfig.xml), but every controller needs its own:
+# the NS7 wants 44.1 kHz with Main + Booth, the Rane ONE 48 kHz with Deck 1 / Deck 2 outputs
+# (it mixes the sound itself). This script
+#   1. sees which controller is plugged in (USB id),
+#   2. puts that controller's saved sound setup in place, then starts Mixxx,
+#   3. when Mixxx closes, saves the sound setup back for that controller,
+# so whatever you change in Preferences -> Sound Hardware is remembered per controller,
+# on this laptop. Controller mappings need nothing: Mixxx already remembers one per device.
+#
+# Usage: sir-otto-mixxx [--controller ID] [any Mixxx options]
+#        sir-otto-mixxx --status      show what is plugged in and what is saved
+# Saved setups: ~/.config/sir-otto/sound/<ID>.xml (delete one to go back to the default).
+set -u
+
+# id | USB vendor:product | name | text that appears in Mixxx's name for its sound device
+CONTROLLERS='rane-one|1cc5:0022|Rane ONE|Rane ONE
+ns7|15e4:0071|Numark NS7|Numark USB Audio Device'
+
+MIXXX_DIR="$HOME/.mixxx"
+SOUNDCONF="$MIXXX_DIR/soundconfig.xml"
+PROFILES="${XDG_CONFIG_HOME:-$HOME/.config}/sir-otto/sound"
+DEFAULTS="${SIR_OTTO_DEFAULTS:-$HOME/.local/share/sir-otto/sound-defaults}"
+
+log() { echo "sir-otto: $*" >&2; }
+
+plugged_ids() {   # ids of known controllers that are plugged in, in table order
+    local usb="" d
+    for d in /sys/bus/usb/devices/*; do
+        [ -r "$d/idVendor" ] && usb+="$(cat "$d/idVendor"):$(cat "$d/idProduct")"$'\n'
+    done
+    while IFS='|' read -r id vp _ _; do
+        grep -qx "$vp" <<<"$usb" && echo "$id"
+    done <<<"$CONTROLLERS"
+}
+field() { awk -F'|' -v id="$1" -v n="$2" '$1 == id {print $n}' <<<"$CONTROLLERS"; }
+
+# A sound setup that already names a controller's audio device, but that controller has
+# nothing saved yet: keep it as that controller's setup (first run after installing).
+adopt_current() {
+    [ -s "$SOUNDCONF" ] || return 0
+    local id dev
+    while IFS='|' read -r id _ _ dev; do
+        if [ ! -e "$PROFILES/$id.xml" ] && grep -q "SoundDevice name=\"$dev" "$SOUNDCONF"; then
+            cp "$SOUNDCONF" "$PROFILES/$id.xml" && log "kept your current sound setup for $(field "$id" 3)"
+        fi
+    done <<<"$CONTROLLERS"
+}
+
+status() {
+    echo "Plugged in: $(plugged_ids | tr '\n' ' ')"
+    echo "Saved sound setups ($PROFILES):"; ls -1 "$PROFILES" 2>/dev/null | grep '\.xml$' | sed 's/^/  /'
+    echo "Defaults ($DEFAULTS):"; ls -1 "$DEFAULTS" 2>/dev/null | sed 's/^/  /'
+    echo "Mixxx now uses:"; grep -o 'samplerate="[0-9]*"\|SoundDevice name="[^"]*"' "$SOUNDCONF" 2>/dev/null | sed 's/^/  /'
+}
+
+run_mixxx() {   # like Mixxx's own menu entry: pause the desktop sound server while Mixxx runs
+    local started="$PROFILES/.started"
+    rm -f "$started"
+    if command -v pasuspender >/dev/null 2>&1; then
+        pasuspender -- sh -c 'touch "$0"; exec mixxx "$@"' "$started" "$@"; local rc=$?
+        [ -e "$started" ] && return $rc
+        # pasuspender could not pause the sound server and never started Mixxx
+    fi
+    mixxx "$@"
+}
+
+choice=""
+args=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --controller) choice="${2:-}"; shift 2 ;;
+        --status) mkdir -p "$PROFILES"; status; exit 0 ;;
+        *) args+=("$1"); shift ;;
+    esac
+done
+
+mkdir -p "$PROFILES" "$MIXXX_DIR"
+exec 9>"$PROFILES/.lock"
+if ! flock -w 30 9; then
+    log "another Mixxx start is still busy; starting without switching sound setups"
+    run_mixxx "${args[@]}"; exit $?
+fi
+
+adopt_current
+
+if [ -z "$choice" ]; then
+    mapfile -t found < <(plugged_ids)
+    if [ ${#found[@]} -gt 1 ] && command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        rows=(); for id in "${found[@]}"; do rows+=("$id" "$(field "$id" 3)"); done
+        choice=$(zenity --list --title="sir-otto" --text="Which controller are you playing on?" \
+            --column=id --column=Controller --hide-column=1 --print-column=1 \
+            --width=360 --height=220 --timeout=20 "${rows[@]}" 2>/dev/null) || choice=""
+    fi
+    [ -n "$choice" ] || choice="${found[0]:-}"
+fi
+
+if [ -n "$choice" ]; then
+    if [ -s "$PROFILES/$choice.xml" ]; then
+        cp "$PROFILES/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): your saved sound setup"
+    elif [ -s "$DEFAULTS/$choice.xml" ]; then
+        cp "$DEFAULTS/$choice.xml" "$SOUNDCONF"; log "$(field "$choice" 3): default sound setup"
+    else
+        log "$(field "$choice" 3): no saved setup yet, using Mixxx's current one"
+    fi
+else
+    log "no known controller plugged in; using Mixxx's current sound setup"
+fi
+
+run_mixxx "${args[@]}"; rc=$?
+
+if [ -n "$choice" ] && [ -s "$SOUNDCONF" ]; then
+    cp "$SOUNDCONF" "$PROFILES/$choice.xml.tmp" && mv "$PROFILES/$choice.xml.tmp" "$PROFILES/$choice.xml" \
+        && log "saved the sound setup for $(field "$choice" 3)"
+fi
+exit $rc
