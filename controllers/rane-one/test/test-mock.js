@@ -179,9 +179,9 @@ const oneHears = () => {   // notes the script sent since last time
   }
 };
 const step = ms => { for (let t = 0; t < ms; t++) { wait(1); oneHears(); } };
-const fxPress = n => {
-  const sole = one.st[n] && one.st.filter(x => x).length === 1;
-  const next = one.st.map((x, k) => sole ? 0 : (k === n ? 1 : 0));
+const fxPress = (n, held) => {   // held: buttons already held down (lights several)
+  const sole = one.st[n] && one.st.filter(x => x).length === 1 && !held;
+  const next = one.st.map((x, k) => sole ? 0 : (k === n || (held || []).includes(k) ? 1 : 0));
   const changed = [];
   next.forEach((x, k) => { if (x !== one.st[k]) changed.push(k); });
   one.st = next;
@@ -194,24 +194,32 @@ const paddleMove = on => {
   step(60);
 };
 const lit = () => one.st.map((x, k) => x ? "FX" + (k + 1) : "").filter(x => x).join(" ") || "none";
+const fxOn = () => [0, 1, 2, 3, 4, 5].filter(n => FXS(n)).map(n => "FX" + (n + 1)).join(" ") || "none";
 one.seen = sent.length; RONE.fxHw = null; RONE.fxLeds(); step(5);
 one.st.forEach((x, k) => toHost(k, 0)); step(60);           // start-up report
+fxPress(0); fxPress(2, [0]);                                // paddle in the middle: hold FX1, press FX3
+check(lit() === "FX1 FX3" && fxOn() === "none", "middle: hold FX1 + press FX3 lights both, nothing on yet");
 paddleMove(true);
-check(getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 1, "paddle up: unit 1 on deck 1");
-fxPress(0); fxPress(1);
-check(FXS(0) === 1 && FXS(1) === 1 && lit() === "FX1 FX2", "paddle up, FX1 then FX2: both on, both lit (lit: " + lit() + ")");
-fxPress(1);
-check(FXS(0) === 1 && FXS(1) === 0 && lit() === "FX1", "FX2 again: only FX2 off, light off (lit: " + lit() + ")");
+check(fxOn() === "FX1 FX3" && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 1,
+  "flip the paddle: FX1 and FX3 come in together on deck 1 (on: " + fxOn() + ")");
 fxPress(0);
-check(FXS(0) === 0 && lit() === "none", "FX1 again (the only lit one): off (lit: " + lit() + ")");
-fxPress(0); fxPress(2);
+check(fxOn() === "FX3" && lit() === "FX3", "paddle up, press FX1: only FX1 off, its light off (on: " + fxOn() + ", lit: " + lit() + ")");
+fxPress(1);
+check(fxOn() === "FX2 FX3" && lit() === "FX2 FX3", "paddle up, press FX2: on, lit, FX3 stays (lit: " + lit() + ")");
+fxPress(1);
+check(fxOn() === "FX3" && lit() === "FX3", "press FX2 again: off (lit: " + lit() + ")");
+fxPress(2);
+check(fxOn() === "none" && lit() === "none", "press FX3, the only one on: off (lit: " + lit() + ")");
+fxPress(0); fxPress(1);
 paddleMove(false);
-check(FXS(0) === 1 && FXS(2) === 1 && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 0,
-  "paddle to the middle: unit off the deck, FX1 and FX3 stay on");
-fxPress(1);                                                   // in the middle: the ONE says nothing
+check(fxOn() === "FX1 FX2" && lit() === "FX1 FX2" && getV("[EffectRack1_EffectUnit1]", "group_[Channel1]_enable") === 0,
+  "paddle to the middle: unit off the deck, FX1 + FX2 stay ready and lit (lit: " + lit() + ")");
 paddleMove(true);
-check(FXS(0) === 1 && FXS(1) === 1 && FXS(2) === 1 && lit() === "FX1 FX2 FX3",
-  "FX2 pressed with the paddle in the middle counts at the paddle move (lit: " + lit() + ")");
+check(fxOn() === "FX1 FX2", "flip again untouched: same two come in");
+paddleMove(false);
+fxPress(2);                                                 // middle: a single press lights only FX3
+paddleMove(true);
+check(fxOn() === "FX3" && lit() === "FX3", "middle: single press FX3, flip: what is lit is what is on (on: " + fxOn() + ")");
 const before = sent.length; step(200);
 check(sent.length === before, "no message loop with the ONE's answers");
 paddleMove(false);

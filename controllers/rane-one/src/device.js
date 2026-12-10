@@ -496,30 +496,34 @@ RONE.pad = function(_ch, ctl, value, status, group) {
 // left paddle -> FX unit 1 on deck 1, right paddle -> FX unit 2 on deck 2;
 // FX1-FX3 turn effects 1-3 of unit 1 on/off, FX4-FX6 those of unit 2, several
 // at once, as in Serato.
-// How the ONE behaves (found on the hardware, with timings and Mixxx's log):
+// How the ONE behaves (found on the hardware, with timings and Mixxx's log;
+// the user guide agrees):
 //  - each FX button is a light + an on/off state held in the ONE; a note from
 //    the computer sets it (light included).
-//  - pressing a button turns it on and the five others off; pressing the only
-//    lit one turns it off.
+//  - a press lights that button only; hold one and press others to light
+//    several; pressing the only lit one turns it off.
 //  - it sends anything only while a paddle is engaged: the states that changed,
 //    plus an answer to every note the computer sends, and all six at each paddle
-//    move (paddle back to the middle: always "all off", whatever is lit).
-// So the script keeps its own copy of the ONE's states (fxHw), reads one press
-// from what changed, toggles that effect, and sets the six lights back to the
-// effects' on/off states. Answers to its own notes change nothing and are
-// ignored. A press with the paddle in the middle is only seen at the next paddle
-// move (only the last one, if several).
+//    move (paddle back to the middle: always "all off", whatever is lit). Serato's
+//    start-up greeting does not change this.
+// So: what is lit when a paddle goes up is exactly what turns on (prepare 1-3
+// effects with the paddle in the middle, flip, all of them come in). With the
+// paddle engaged each press turns just its own effect on or off. The script keeps
+// its own copy of the ONE's states (fxHw), reads presses from what changed,
+// ignores the answers to its own notes, and keeps the lights = the effects.
 RONE.FX_GATHER_MS = 20;
 RONE.fxHw = null;            // what the ONE holds now, as far as the script knows
 RONE.fxBurst = null;
 RONE.fxReleasedAt = -1e9;    // when a paddle last went back to the middle
 RONE.fxPaddles = [false, false];
+RONE.fxEngagedAt = -1e9;     // when a paddle last left the middle
 RONE.fxSlot = function(n) {
     return "[EffectRack1_EffectUnit" + (n < 3 ? 1 : 2) + "_Effect" + (n % 3 + 1) + "]";
 };
 RONE.fxOn = function(n) { return engine.getValue(RONE.fxSlot(n), "enabled") ? true : false; };
 // set the ONE's lights/states to the effects' on/off states (only what differs)
 RONE.fxLeds = function() {
+    if (RONE.fxQuiet) { return; }
     var force = RONE.fxHw === null;
     if (force) { RONE.fxHw = [false, false, false, false, false, false]; }
     for (var n = 0; n < 6; n++) {
@@ -532,6 +536,7 @@ RONE.fxLeds = function() {
 };
 RONE.fxPaddle = function(_ch, _ctl, value, status, group) {
     var i = RONE.deckIndex(group), on = RONE.pressed(value, status);
+    if (on && !RONE.fxPaddles[0] && !RONE.fxPaddles[1]) { RONE.fxEngagedAt = Date.now(); }
     RONE.fxPaddles[i] = on;
     if (!on) { RONE.fxReleasedAt = Date.now(); }
     engine.setValue("[EffectRack1_EffectUnit" + (i + 1) + "]", "group_" + group + "_enable", on ? 1 : 0);
@@ -547,34 +552,54 @@ RONE.fxBurstEnd = function() {
     var b = RONE.fxBurst;
     RONE.fxBurst = null;
     if (!b || b.length === 0) { return; }
-    var pressed = RONE.fxPress(b);
+    var what = RONE.fxRead(b);
     if (RONE.DEBUG) {
         console.warn("RONE fx in: " + b.map(function(m) { return (m.on ? "+" : "-") + (m.n + 1); }).join(" ") +
-            " -> press " + (pressed < 0 ? "none" : "FX" + (pressed + 1)));
+            " -> " + what);
     }
-    if (pressed >= 0) { script.toggleControl(RONE.fxSlot(pressed), "enabled"); }
     RONE.fxLeds();
 };
-// which button was pressed (-1: none), from the messages of one moment
-RONE.fxPress = function(b) {
-    if (RONE.fxHw === null) { return -1; }
+RONE.fxQuiet = false;       // lights wait while the script switches several effects
+RONE.fxSet = function(n, on) {
+    RONE.fxQuiet = true;
+    engine.setValue(RONE.fxSlot(n), "enabled", on ? 1 : 0);
+    RONE.fxQuiet = false;
+};
+// act on the messages of one moment; says what it did (for the log)
+RONE.fxRead = function(b) {
+    var now = Date.now(), k, n;
+    if (RONE.fxHw === null) { return "not ready"; }
     // with no paddle engaged (start-up report, paddle back to the middle) the ONE
     // says "all off" whatever is lit: that means nothing
-    if (!RONE.fxPaddles[0] && !RONE.fxPaddles[1]) { return -1; }
-    if (Date.now() - RONE.fxReleasedAt < 3 * RONE.FX_GATHER_MS) { return -1; }
-    var before = RONE.fxHw.slice(), after = RONE.fxHw.slice(), k, lit = [], litBefore = [];
+    if (!RONE.fxPaddles[0] && !RONE.fxPaddles[1]) { return "ignored (paddles in the middle)"; }
+    if (now - RONE.fxReleasedAt < 3 * RONE.FX_GATHER_MS) { return "ignored (paddle released)"; }
+    var before = RONE.fxHw.slice(), after = RONE.fxHw.slice();
     for (k = 0; k < b.length; k++) { after[b[k].n] = b[k].on; }
-    var changed = false;
-    for (k = 0; k < 6; k++) {
-        if (after[k] !== before[k]) { changed = true; }
-        if (after[k]) { lit.push(k); }
-        if (before[k]) { litBefore.push(k); }
-    }
     RONE.fxHw = after;
-    if (!changed) { return -1; }                     // an answer, or nothing new
-    if (lit.length === 1) { return lit[0]; }         // pressed n: only n is lit now
-    if (lit.length === 0 && litBefore.length === 1) { return litBefore[0]; }  // pressed the only lit one
-    return -1;
+    // a paddle just left the middle: what the ONE has lit is what turns on
+    if (now - RONE.fxEngagedAt < 3 * RONE.FX_GATHER_MS) {
+        RONE.fxEngagedAt = -1e9;
+        for (n = 0; n < 6; n++) { RONE.fxSet(n, after[n]); }
+        return "paddle engaged, lit = on";
+    }
+    var turnedOn = [], lit = [], litBefore = [];
+    for (n = 0; n < 6; n++) {
+        if (after[n] && !before[n]) { turnedOn.push(n); }
+        if (after[n]) { lit.push(n); }
+        if (before[n]) { litBefore.push(n); }
+    }
+    if (turnedOn.length > 0) {
+        // pressed an unlit button: it comes on (several if held together)
+        turnedOn.forEach(function(t) { RONE.fxSet(t, true); });
+        return "on FX" + turnedOn.map(function(t) { return t + 1; }).join(" FX");
+    }
+    if (lit.length === litBefore.length) { return "answer, nothing new"; }
+    var pressed = -1;
+    if (lit.length === 1) { pressed = lit[0]; }                                      // a lit one among several
+    else if (lit.length === 0 && litBefore.length === 1) { pressed = litBefore[0]; } // the only lit one
+    if (pressed < 0) { return "not understood"; }
+    RONE.fxSet(pressed, false);
+    return "off FX" + (pressed + 1);
 };
 RONE.fxDepth = function(_ch, _ctl, value) {
     engine.setParameter("[EffectRack1_EffectUnit1]", "super1", value / 127);
