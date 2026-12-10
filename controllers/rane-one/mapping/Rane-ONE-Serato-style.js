@@ -758,8 +758,10 @@ RONE.init = function(_id, _debugging) {
         d.connectLeds();
         d.updatePads();
     });
-    // headphones: Mixxx sends pure cue; the ONE's CUE MIX knob blends in the main mix
-    engine.setValue("[Master]", "headMix", -1);
+    // headphones: the cued decks, or the main mix when no CUE button is lit (as on
+    // Rane mixers and in Serato); the ONE's CUE MIX knob blends in the main mix
+    RONE.connect("[Channel1]", "pfl", RONE.updateHeadMix);
+    RONE.connect("[Channel2]", "pfl", RONE.updateHeadMix);
     engine.softTakeover("[Channel1]", "rate", true);
     engine.softTakeover("[Channel2]", "rate", true);
     // what Serato sends when it connects: start, then "report every control"
@@ -1038,6 +1040,7 @@ RONE.crossfader = function(_ch, _ctl, value) {
     var lag = RONE.xfaderCutLag;
     var x = Math.min(1, Math.max(0, (value - lag) / (127 - 2 * lag)));
     engine.setValue("[Master]", "crossfader", 2 * x - 1);
+    if (RONE.DEBUG) { console.warn("RONE crossfader " + value + " -> " + engine.getValue("[Master]", "crossfader").toFixed(3)); }
 };
 // CROSSFADER CONTOUR: left = smooth blend (constant power), right = scratch cut
 RONE.xfaderContourKnob = function(_ch, _ctl, value) {
@@ -1067,6 +1070,13 @@ RONE.eqMid = RONE.eq("parameter2");
 RONE.eqLow = RONE.eq("parameter1");
 RONE.filter = function(_ch, _ctl, value, _status, group) {
     engine.setParameter("[QuickEffectRack1_" + group + "]", "super1", RONE.knob(value));
+};
+
+// Mixxx's headphone output (USB 3-4): the cued decks; with no CUE button lit, the
+// main mix, so scratching in headphones goes through the crossfader like on a Rane mixer
+RONE.updateHeadMix = function() {
+    var cued = engine.getValue("[Channel1]", "pfl") > 0 || engine.getValue("[Channel2]", "pfl") > 0;
+    engine.setValue("[Master]", "headMix", cued ? -1 : 1);
 };
 
 // headphone CUE buttons: Mixxx's headphone cue (sent to outputs 3-4)
