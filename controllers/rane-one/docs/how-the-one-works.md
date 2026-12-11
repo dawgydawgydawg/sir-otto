@@ -84,6 +84,7 @@ channel 2 for the right side.
 | SCROLL/LOAD knob (relative, 0x40 = no move) | 0x00 |
 | Platter encoder (plus a fine clock in pitch bend) | 0x06 |
 | Pitch fader (14-bit: 0x09 + 0x29) | 0x09 / 0x29 |
+| NEEDLE strip (14-bit: 0x2B coarse, then 0x4B fine; 0 = left end, 16383 = right; up to ~470 a second while sliding; **no** touch or release message) | 0x2B / 0x4B |
 | STOP TIME knob | 0x48 |
 | LEVEL (gain) | 0x16 |
 | EQ high / mid / low | 0x17 / 0x18 / 0x19 |
@@ -124,7 +125,7 @@ The ONE does these itself, but it tells the computer where they are (found with 
 | FX 1, 2, 3 (left) | 0x00, 0x01, 0x02 on channel 9 |
 | FX 4, 5, 6 (right) | 0x03, 0x04, 0x05 on channel 10 |
 
-Not mapped yet: the NEEDLE strip, FX TAP, FX BEATS.
+Not mapped yet: FX TAP, FX BEATS.
 
 ## 3. The FX buttons
 
@@ -164,6 +165,12 @@ Pick which effects sit on FX 1–6 in Mixxx: click **FX** at the top left of the
 Serato also sends CC 0x42, 0x45, 0x46, 0x47, 0x6E and a 14-bit pair 0x4A / 0x6A on the deck channels. We don't
 know what they do yet, so the mapping doesn't send them.
 
+* **0x6E** is probably the NEEDLE strip's position light: in a Serato recording it counts up by one about every
+  30 seconds while a track plays, and with nothing sent the leftmost light over each strip stays lit. Being
+  checked with test 4 (a helper lights it with 0, 1, 4, 16, 64, 127 and you say which light comes on).
+* **0x4A / 0x6A** runs through its whole range several times a second while a deck plays: it looks like a platter
+  angle, not a track position.
+
 ## 5. Start-up
 
 * The ONE needs no driver and no login on Linux.
@@ -182,13 +189,15 @@ know what they do yet, so the mapping doesn't send them.
 | Pitch fader direction | Open |
 | Order of the pad mode buttons; what SHIFT does to the deck buttons | Open |
 | 5.3 ms audio buffer without crackle | Open |
-| NEEDLE strip, FX TAP, FX BEATS | Not mapped yet |
+| NEEDLE strip: does the jump feel right; how its lights work (CC 0x6E?) | Being checked: test 4 |
+| FX TAP, FX BEATS | Not mapped yet |
 | What Serato's extra outputs (CC 0x42, 0x45–0x47, 0x6E, 0x4A/0x6A) do | Open |
 
 Settled so far: the crossfader is CC 0x08, not 0x04 (was swapped); pad colours come back after a source switch; FX
 buttons, lights and paddles (section 3); speakers on MAIN play normally with no CUE lit (test 1); CUE MIX is Rane
 mixer style (owner's choice: left = only cued channels, silence if none; right = main); the headphone CUE trouble
-was the mapping flipping the state on each of the ONE's two reports per press (test 1).
+was the mapping flipping the state on each of the ONE's two reports per press (test 1); the NEEDLE strip's messages
+(test 3, 2026-12-11).
 
 ## 7. How to check things yourself
 

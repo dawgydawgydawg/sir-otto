@@ -38,6 +38,7 @@ Ubuntu 24.04 / Mint 22: install `linux-generic-hwe-24.04`.
 | Platter | Motor on: vinyl. Play = motor start, the track follows the platter up to speed; Play again = vinyl stop at the STOP TIME knob's brake. Hold, drag, scratch, backspin: the track follows the platter exactly (no drift). Motor off: jog / scrub | |
 | PLAY / CUE / SYNC | Serato cue logic (hold Cue to preview, Play while holding keeps playing; held platter + Cue parks on the cue) | stutter / track start / tempo reset |
 | SCROLL/LOAD knob | browse (in the crates, push opens the crate); push = load this deck, push twice quickly = instant doubles | 10 at a time |
+| NEEDLE strip | touch a spot to jump there, slide to scrub through the track (also while playing, as Serato does; `RONE.needleWhilePlaying = false` makes it work only when stopped) | jumps a playing track even when that setting is off |
 | BACK | to the crates; in the crates: close / up a level | add to Auto DJ (Prepare) |
 | SLIP / CENSOR | slip; reverse while held | motor on/off; reverse on/off |
 | RANGE | pitch range 8 / 16 / 50 % | key lock |
@@ -71,4 +72,4 @@ New hot cues get Serato DJ Pro's colours, and the pads show each cue's colour.
 
 Pitch fader direction, the order of the pad mode buttons (from left to right: Hot Cue, Saved Loop, Roll, Sampler,
 Slicer is assumed), what SHIFT does to the deck buttons (the ONE shifts the pad notes itself; other buttons are
-assumed to keep their notes), the NEEDLE strip, FX TAP and BEATS (not mapped yet).
+assumed to keep their notes), the NEEDLE strip's position lights, FX TAP and BEATS (not mapped yet).

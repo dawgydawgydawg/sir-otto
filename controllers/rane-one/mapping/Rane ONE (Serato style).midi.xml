@@ -813,6 +813,24 @@
             </control>
             <control>
                 <group>[Channel1]</group>
+                <key>RONE.needleCoarse</key>
+                <status>0xB0</status>
+                <midino>0x2B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <group>[Channel1]</group>
+                <key>RONE.needleFine</key>
+                <status>0xB0</status>
+                <midino>0x4B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <group>[Channel1]</group>
                 <key>RONE.platterTiming</key>
                 <status>0xE0</status>
                 <options>
@@ -1634,6 +1652,24 @@
                 <key>RONE.channelFader</key>
                 <status>0xB1</status>
                 <midino>0x1C</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <group>[Channel2]</group>
+                <key>RONE.needleCoarse</key>
+                <status>0xB1</status>
+                <midino>0x2B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <group>[Channel2]</group>
+                <key>RONE.needleFine</key>
+                <status>0xB1</status>
+                <midino>0x4B</midino>
                 <options>
                     <script-binding/>
                 </options>

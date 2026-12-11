@@ -40,6 +40,7 @@ RONE.pitchDeadZone = 0.006;     // fraction of fader travel snapped to 0 %
 RONE.pitchRanges = [0.08, 0.16, 0.50];
 RONE.motorOnAtStart = true;     // decks start in vinyl (motor) mode
 RONE.loadOnlyWhenStopped = true;
+RONE.needleWhilePlaying = true;  // NEEDLE strip jumps a playing track too (Serato's default); false = only when stopped or with SHIFT
 RONE.seratoCueColors = true;    // new hot cues get Serato DJ Pro's colour for their number
 RONE.SERATO_CUE_COLORS = [0xC02626, 0xF8821A, 0x173BA2, 0xFAC313, 0x1FAD26, 0xCE359E, 0x1DBEBD, 0x6823B6];
 RONE.CUE_LOAD_GRACE_MS = 1500;

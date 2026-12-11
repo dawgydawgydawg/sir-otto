@@ -24,7 +24,8 @@ PAD_BUTTONS += [("pad", 0x14 + p) for p in range(16)]
 # deck knobs / faders / platter: CC 0xB0 + deck
 DECK_CCS = [("scroll", 0x00), ("platterEncoder", 0x06), ("pitch", 0x09), ("pitch", 0x29), ("stopTime", 0x48),
             ("level", 0x16), ("eqHigh", 0x17), ("eqMid", 0x18), ("eqLow", 0x19), ("filter", 0x1A),
-            ("channelFader", 0x1C)]
+            ("channelFader", 0x1C),
+            ("needleCoarse", 0x2B), ("needleFine", 0x4B)]
 GLOBAL_CCS = [(0xBF, "crossfader", 0x08), (0xBF, "faderContourKnob", 0x1D), (0xBF, "xfaderContourKnob", 0x1E),
               (0xBF, "splitCue", 0x2D), (0xBF, "faderReverseSwitch", 0x48), (0xBF, "faderReverseSwitch", 0x49),
               (0xBF, "xfaderReverseSwitch", 0x4A),

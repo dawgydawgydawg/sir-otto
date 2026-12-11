@@ -228,6 +228,34 @@ const before = sent.length; step(200);
 check(sent.length === before, "no message loop with the ONE's answers");
 paddleMove(false);
 
+// 11. NEEDLE strip (deck 1): 14-bit position, CC 0x2B then 0x4B, no touch/release message
+vals[A + "track_loaded"] = 1;
+const seeks = [], realSet = engine.setValue;
+engine.setValue = (g, k, v) => { if (g === A && k === "playposition") seeks.push(v); realSet(g, k, v); };
+const strip = p => { RONE.needleCoarse(0, 0x2B, p >> 7, 0xB0, A); RONE.needleFine(0, 0x4B, p & 127, 0xB0, A); };
+wait(500);
+// a tap in the middle, as recorded: wobbles, one spike to 9765
+[8331, 8281, 8336, 9765, 8625, 8536, 8482, 8524].forEach(p => { strip(p); wait(2); });
+wait(100);
+const last = seeks[seeks.length - 1];
+check(seeks.length >= 1 && seeks.length <= 2 && Math.abs(last - 8500 / 16383) < 0.01 && seeks.every(v => v < 9000 / 16383),
+  "tap in the middle: lands at ~52 %, the spike never wins (" + seeks.map(v => (v * 100).toFixed(1) + "%").join(" ") + ")");
+// a slide, left end to right end in 2.66 s, ~470 messages a second
+seeks.length = 0; wait(300);
+for (let i = 0; i <= 1250; i++) { strip(Math.round(16383 * i / 1250)); wait(i % 2 ? 2 : 3); }
+wait(100);
+check(seeks.length > 80 && seeks.length < 120, "slide (3.1 s): follows the finger at ~33 jumps a second, not 470 (" + seeks.length + " jumps)");
+check(seeks[seeks.length - 1] >= 0.99 && seeks[seeks.length - 1] < 1, "slide to the right end: just before the end, not past it");
+// while playing, with the lock on: ignored unless SHIFT
+seeks.length = 0; wait(300); RONE.needleWhilePlaying = false; vals[A + "play"] = 1;
+strip(4000); wait(100);
+check(seeks.length === 0, "lock on, deck playing: a touch is ignored");
+RONE.shift = true; wait(300); strip(4000); wait(100); RONE.shift = false;
+check(seeks.length === 1, "lock on, deck playing, SHIFT held: it jumps");
+RONE.needleWhilePlaying = true; wait(300); strip(2000); wait(100);
+check(seeks.length === 2, "lock off (default): a touch jumps a playing deck");
+vals[A + "play"] = 0; engine.setValue = realSet;
+
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

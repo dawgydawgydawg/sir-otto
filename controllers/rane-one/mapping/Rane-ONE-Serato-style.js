@@ -40,6 +40,7 @@ RONE.pitchDeadZone = 0.006;     // fraction of fader travel snapped to 0 %
 RONE.pitchRanges = [0.08, 0.16, 0.50];
 RONE.motorOnAtStart = true;     // decks start in vinyl (motor) mode
 RONE.loadOnlyWhenStopped = true;
+RONE.needleWhilePlaying = true;  // NEEDLE strip jumps a playing track too (Serato's default); false = only when stopped or with SHIFT
 RONE.seratoCueColors = true;    // new hot cues get Serato DJ Pro's colour for their number
 RONE.SERATO_CUE_COLORS = [0xC02626, 0xF8821A, 0x173BA2, 0xFAC313, 0x1FAD26, 0xCE359E, 0x1DBEBD, 0x6823B6];
 RONE.CUE_LOAD_GRACE_MS = 1500;
@@ -1103,6 +1104,43 @@ RONE.sourceSwitch = function() {
         RONE.fxHw = null;
         RONE.fxLeds();
     }, true);
+};
+
+// ---- NEEDLE strip -------------------------------------------------------------
+// Touch a spot to jump there, slide to scrub through the track. The strip sends a
+// 14-bit position (CC 0x2B coarse, then CC 0x4B fine; 0 = left end, 16383 = right)
+// up to ~470 times a second, and nothing on touch or release. A tap wobbles for
+// a few messages, so: median of the last 3 values, at most one jump per 30 ms,
+// and the last value always lands (recorded 2026-12-11, test bench Test 3).
+RONE.NEEDLE_MS = 30;
+RONE.NEEDLE_NEW_TOUCH_MS = 120;
+RONE.needle = [{}, {}];
+RONE.needleCoarse = function(_ch, _ctl, value, _status, group) {
+    RONE.needle[RONE.deckIndex(group)].msb = value;
+};
+RONE.needleFine = function(_ch, _ctl, value, _status, group) {
+    var n = RONE.needle[RONE.deckIndex(group)], now = Date.now();
+    if (!n.at || now - n.at > RONE.NEEDLE_NEW_TOUCH_MS) {
+        n.vals = [];
+        // a touch while the deck plays: only if allowed, or with SHIFT
+        n.ignore = !RONE.needleWhilePlaying && !RONE.shift && engine.getValue(group, "play") > 0;
+    }
+    n.at = now;
+    if (n.ignore || !engine.getValue(group, "track_loaded")) { return; }
+    n.vals.push(((n.msb || 0) * 128 + value) / 16383);
+    if (n.vals.length > 3) { n.vals.shift(); }
+    var v = n.vals.slice().sort(function(a, b) { return a - b; })[Math.floor((n.vals.length - 1) / 2)];
+    n.pending = Math.min(v, 0.998);       // the far right end: just before the end, not past it
+    if (!n.timer) { RONE.needleApply(group); }
+};
+RONE.needleApply = function(group) {
+    var n = RONE.needle[RONE.deckIndex(group)];
+    n.timer = 0;
+    if (n.pending === undefined) { return; }
+    RONE.deck(group).jumped();
+    engine.setValue(group, "playposition", n.pending);
+    n.pending = undefined;
+    n.timer = engine.beginTimer(RONE.NEEDLE_MS, function() { RONE.needleApply(group); }, true);
 };
 
 // ---- loops ------------------------------------------------------------------
