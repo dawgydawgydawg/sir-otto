@@ -39,7 +39,7 @@ global.engine = {
   },
   setParameter: (g, k, v) => { vals[g + k + "#p"] = v; },
   getParameter: (g, k) => vals[g + k + "#p"] ?? 0,
-  makeConnection: (g, k, cb) => { (listeners[g + k] = listeners[g + k] || []).push(cb); return {trigger() { cb(getV(g, k)); }}; },
+  makeConnection: (g, k, cb) => { (listeners[g + k] = listeners[g + k] || []).push(cb); return {trigger() { cb(getV(g, k)); }, disconnect() { const l = listeners[g + k]; l.splice(l.indexOf(cb), 1); }}; },
   beginTimer: (ms, f, once) => { if (once) { oneShots.push({at: now + ms, f}); return 1000 + oneShots.length; } timers.push(f); return timers.length; },
   stopTimer: id => { if (id > 1000) oneShots[id - 1001].f = null; else if (timers[id - 1]) timers[id - 1] = () => {}; },
   softTakeover() {},
@@ -47,6 +47,9 @@ global.engine = {
 global.midi = {sendShortMsg: (a, b, c) => sent.push([a, b, c]), sendSysexMsg: () => {}};
 global.script = {toggleControl: (g, k) => setRaw(g, k, getV(g, k) ? 0 : 1)};
 global.console = console;
+// the skin helper every sir-otto mapping loads first (as Mixxx does: same engine, listed first in the XML)
+vals["[Skin]sirotto_fx1_beats"] = 6; vals["[Skin]sirotto_fx2_beats"] = 6;   // the skin's default: 2 beats
+eval(fs.readFileSync(require("path").join(__dirname, "../../common/sir-otto-skin.js"), "utf8") + ";global.SIROTTO=SIROTTO;");
 eval(fs.readFileSync(process.argv[2], "utf8") + ";global.RONE=RONE;");
 
 for (const g of [A, G]) { vals[g + "duration"] = DUR; vals[g + "rate_ratio"] = 1; vals[g + "track_samplerate"] = SR; }
@@ -261,8 +264,29 @@ const warned = [], realWarn = console.warn;
 console.warn = m => { warned.push(String(m)); };
 setRaw("[Skin]", "sirotto_prefs", 1); setRaw("[Skin]", "sirotto_prefs", 0);
 console.warn = realWarn;
-check(warned.filter(m => m === RONE.PREFS_LINE).length === 1, "settings gear: one 'open preferences' line per click");
+check(warned.filter(m => m === SIROTTO.PREFS_LINE).length === 1, "settings gear: one 'open preferences' line per click");
 check((listeners["[Skin]sirotto_prefs"] || []).length === 1, "settings gear: connected once, the retry timer stopped");
+
+// 13. FX beats: one value per unit (the skin's < 2 >), each time-based effect follows it
+const S1 = "[EffectRack1_EffectUnit1_Effect1]", S2 = "[EffectRack1_EffectUnit1_Effect2]", S3 = "[EffectRack1_EffectUnit1_Effect3]";
+const fx = (g, k, b, p1v, p1p, p2v, p2p) => { Object.assign(vals, {[g + "loaded"]: 1, [g + "num_parameters"]: k,
+  [g + "num_button_parameters"]: b, [g + "parameter1"]: p1v, [g + "parameter1#p"]: p1p, [g + "parameter2"]: p2v, [g + "parameter2#p"]: p2p}); };
+fx(S1, 4, 2, 0.5, 0.25, 0.7, 0.7);         // echo: delay 0.5 beats
+fx(S2, 5, 2, 0.6, 0.6, 1, 0.4);            // tremolo: depth 0.6 (0..1), rate 1
+fx(S3, 5, 2, 1, 0.25, 0.5, 0.5);           // phaser: period 1 beat (0..4)
+setRaw(S1, "loaded_effect", 3); wait(150);
+check(getV(S1, "parameter1") === 2, "FX beats: a newly loaded echo gets the unit's 2 beats");
+const bt = () => SIROTTO.BEATS[getV("[Skin]", "sirotto_fx1_beats")];
+setRaw("[Skin]", "sirotto_fx1_beats_up", 1); setRaw("[Skin]", "sirotto_fx1_beats_up", 0);
+check(bt() === 4 && getV(S1, "parameter1") === 2 && getV(S2, "parameter2") === 0.25 && getV(S3, "parameter1") === 4,
+  "FX beats > : 4 beats; echo 2 (its longest), tremolo rate 1/4, phaser 4 (" + [getV(S1, "parameter1"), getV(S2, "parameter2"), getV(S3, "parameter1")] + ")");
+check(getV(S2, "parameter1") === 0.6, "FX beats: tremolo's depth untouched");
+for (let i = 0; i < 9; i++) RONE.fxBeats(15, 0x03, 0x3F, 0xBF, "[Master]");      // FX BEATS knob: 9 ticks left = 3 steps
+check(bt() === 3 / 4 && getV(S1, "parameter1") === 0.75 && getV("[Skin]", "sirotto_fx2_beats") === 3,
+  "FX BEATS knob: 3 steps left on both units (unit 1: " + bt() + ", unit 2 index " + getV("[Skin]", "sirotto_fx2_beats") + ")");
+for (let i = 0; i < 20; i++) { setRaw("[Skin]", "sirotto_fx1_beats_up", 1); setRaw("[Skin]", "sirotto_fx1_beats_up", 0); }
+check(bt() === 32, "FX beats > at the top: stops at 32, no wrap to 1/16");
+vals[S1 + "loaded"] = 0;
 
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");

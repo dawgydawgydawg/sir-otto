@@ -52,6 +52,7 @@ Ubuntu 24.04 / Mint 22: install `linux-generic-hwe-24.04`.
 | FX paddles | left = FX unit 1 on deck 1, right = FX unit 2 on deck 2 | |
 | FX1–FX6 | effects 1–3 of unit 1 / 1–3 of unit 2 | paddle in the middle: press one to get it ready, or hold one and press others to ready several; flip the paddle and everything lit comes in. Paddle engaged: each press turns its own effect on or off; the lights follow ([how the ONE's FX buttons work](https://support.serato.com/hc/en-us/articles/10173643861007)) |
 | FX DEPTH | both units' meta knob | |
+| FX BEATS | both units' beats (the skin's `‹ 2 ›`, 1/16 to 32); every time-based effect follows it | |
 
 New hot cues get Serato DJ Pro's colours, and the pads show each cue's colour.
 

@@ -103,6 +103,7 @@ def main():
     </info>
     <controller id="NS7">
         <scriptfiles>
+            <file filename="sir-otto-skin.js" functionprefix=""/>
             <file filename="Numark-NS7-Serato-style.js" functionprefix="NS7S"/>
         </scriptfiles>
         <controls>

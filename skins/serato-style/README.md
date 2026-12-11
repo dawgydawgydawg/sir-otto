@@ -1,4 +1,4 @@
-# Serato-style skin for Mixxx 2.5 — v0.6
+# Serato-style skin for Mixxx 2.5 — v0.7
 
 A classic (XML) Mixxx 2.5 skin laid out like Serato DJ Pro's **Extended** view: top bar, two deck panels side by
 side (right deck mirrored), two full-width waveforms stacked, library with crates sidebar below.
@@ -28,8 +28,13 @@ Reference used: Serato's own annotated main-screen chart, "Software Overview - S
   loops imported from Serato). Click an empty row to save the current loop (or an auto loop of the selected size),
   click a saved one to turn it on / off, right-click to clear it.
 - **Cue pads** like Serato's: a dark pad showing the cue number, with a bar in the cue's colour and a ▶ along the bottom.
-- **FX** button (top bar) opens Serato-style DJ-FX: 2 FX units, each with deck 1/2 assign buttons, 3 effect slots
-  (effect picker, ON, amount knob) and a WET knob. Uses Mixxx's built-in effects (echo, reverb, filter, flanger ...).
+- **FX** button (top bar) opens Serato's FX bar: 2 FX units, each with CHANNEL 1 / 2 / M (deck 1, deck 2, main mix),
+  3 effect slots (picker; ON and amount knob with a value arc), the unit's **beats** `‹ 2 ›` (1/16 to 32) and WET.
+  Every time-based effect in the unit follows its beats (Echo, Glitch, Flanger, Phaser, Tremolo, Autopan):
+  Mixxx has no such value, so `controllers/common/sir-otto-skin.js` (loaded by the NS7 and Rane ONE mappings)
+  sets each effect's own beat setting. The Rane ONE's FX BEATS knob steps both units. Uses Mixxx's built-in effects.
+- **Track overviews** (Vertical): the whole track as a thin strip down the outside of each waveform, with its cues and
+  where you are, as in Serato.
 
 ## Install
 Copy `build/Serato` to `~/.mixxx/skins/Serato`, then Mixxx → Preferences → Interface → Skin → **Serato**.

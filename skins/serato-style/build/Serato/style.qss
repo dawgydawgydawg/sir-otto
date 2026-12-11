@@ -120,14 +120,22 @@ QPushButton:hover, WPushButton:hover { background-color: #303030; }
 #MiniTime { font-size: 12px; color: #ffffff; }
 
 /* DJ-FX panel */
-#FxPanel { background-color: #222222; padding: 4px 6px; qproperty-layoutSpacing: 10; }
-#FxUnit1, #FxUnit2 { background-color: #262626; padding: 3px; qproperty-layoutSpacing: 6; }
-#FxHead, #FxWet, #FxSlot, #FxAssignRow { qproperty-layoutSpacing: 2; }
-#FxSlotTop { qproperty-layoutSpacing: 2; }
-#FxTitle { font-size: 11px; font-weight: bold; color: #ffffff; }
-#FxLabel { font-size: 9px; color: #9a9a9a; }
-#FxAssign, #FxOn { background-color: #1c1c1c; border: none; font-size: 10px; font-weight: bold; color: #8a8a8a; }
-#FxAssign[displayValue="1"], #FxOn[displayValue="1"] { background-color: #2f6db3; color: #ffffff; }
+#FxPanel { background-color: #222222; padding: 4px 6px; qproperty-layoutSpacing: 8; }
+#FxUnit1, #FxUnit2 { background-color: #262626; padding: 4px 6px; qproperty-layoutSpacing: 4; }
+#FxHeadRow, #FxAssignRow { qproperty-layoutSpacing: 2; }
+#FxBody { qproperty-layoutSpacing: 14; }
+#FxSlot, #FxSide { qproperty-layoutSpacing: 4; }
+#FxOnRow, #FxBeatsRow { qproperty-layoutSpacing: 2; }
+#FxLabel { font-size: 10px; color: #9a9a9a; padding-right: 6px; }
+#FxCollapse { background-color: #000000; border: none; font-size: 14px; color: #ffffff; }
+#FxAssign { background-color: #000000; border: none; font-size: 11px; color: #9a9a9a; }
+#FxAssign[displayValue="1"] { background-color: #2f6db3; color: #ffffff; }
+#FxOn { background-color: #000000; border: none; font-size: 11px; color: #9a9a9a; }
+#FxOn[displayValue="1"] { background-color: #2f6db3; color: #ffffff; }
+#FxArrow { background-color: #000000; border: none; font-size: 16px; color: #ffffff; }
+#FxBeatsStack { background-color: transparent; }
+#FxBeats { font-size: 18px; color: #ffffff; background-color: transparent; }
+#VOverview { border: none; }
 WEffectSelector, #FxSelect { background-color: #000000; color: #ffffff; border: 1px solid #333333; font-size: 11px; padding-left: 4px; }
 WEffectSelector QAbstractItemView { background-color: #1c1c1c; color: #ffffff; selection-background-color: #2f6db3; }
 

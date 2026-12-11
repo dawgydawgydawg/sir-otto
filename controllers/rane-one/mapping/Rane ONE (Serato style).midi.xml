@@ -7,6 +7,7 @@
     </info>
     <controller id="RaneONE">
         <scriptfiles>
+            <file filename="sir-otto-skin.js" functionprefix=""/>
             <file filename="Rane-ONE-Serato-style.js" functionprefix="RONE"/>
         </scriptfiles>
         <controls>
@@ -1894,6 +1895,15 @@
                 <key>RONE.xfaderReverseSwitch</key>
                 <status>0xBF</status>
                 <midino>0x4A</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <group>[Master]</group>
+                <key>RONE.fxBeats</key>
+                <status>0xBF</status>
+                <midino>0x03</midino>
                 <options>
                     <script-binding/>
                 </options>

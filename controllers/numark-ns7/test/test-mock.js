@@ -39,7 +39,7 @@ global.engine = {
   },
   setParameter: (g, k, v) => { vals[g + k + "#p"] = v; },
   getParameter: (g, k) => vals[g + k + "#p"] ?? 0,
-  makeConnection: (g, k, cb) => { (listeners[g + k] = listeners[g + k] || []).push(cb); return {trigger() { cb(getV(g, k)); }}; },
+  makeConnection: (g, k, cb) => { (listeners[g + k] = listeners[g + k] || []).push(cb); return {trigger() { cb(getV(g, k)); }, disconnect() { const l = listeners[g + k]; l.splice(l.indexOf(cb), 1); }}; },
   beginTimer: (ms, f, once) => { if (once) { oneShots.push({at: now + ms, f}); return 1000 + oneShots.length; } timers.push(f); return timers.length; },
   stopTimer: id => { if (id > 1000) oneShots[id - 1001].f = null; else if (timers[id - 1]) timers[id - 1] = () => {}; },
   softTakeover() {},
@@ -47,6 +47,9 @@ global.engine = {
 global.midi = {sendShortMsg: (a, b, c) => sent.push([a, b, c]), sendSysexMsg: () => {}};
 global.script = {toggleControl: (g, k) => setRaw(g, k, getV(g, k) ? 0 : 1)};
 global.console = console;
+// the skin helper every sir-otto mapping loads first (as Mixxx does: same engine, listed first in the XML)
+vals["[Skin]sirotto_fx1_beats"] = 6; vals["[Skin]sirotto_fx2_beats"] = 6;   // the skin's default: 2 beats
+eval(fs.readFileSync(require("path").join(__dirname, "../../common/sir-otto-skin.js"), "utf8") + ";global.SIROTTO=SIROTTO;");
 eval(fs.readFileSync(process.argv[2], "utf8") + ";global.NS7S=NS7S;");
 
 for (const g of [A, G]) { vals[g + "duration"] = DUR; vals[g + "rate_ratio"] = 1; vals[g + "track_samplerate"] = SR; }

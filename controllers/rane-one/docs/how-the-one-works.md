@@ -97,6 +97,8 @@ channel 2 for the right side.
 |---|---|
 | Crossfader | 0x08 |
 | FX DEPTH | 0x04 |
+| FX BEATS (relative: 0x41 = one step right, 0x3F = one step left; from the Serato recording) | 0x03 |
+| FX TAP (from the Serato recording; not mapped: Mixxx's effects follow the deck's tempo) | note 0x04 |
 | CH FADER CONTOUR | 0x1D |
 | CROSSFADER CONTOUR | 0x1E |
 | SPLIT CUE switch | 0x2D |
@@ -125,7 +127,8 @@ The ONE does these itself, but it tells the computer where they are (found with 
 | FX 1, 2, 3 (left) | 0x00, 0x01, 0x02 on channel 9 |
 | FX 4, 5, 6 (right) | 0x03, 0x04, 0x05 on channel 10 |
 
-Not mapped yet: FX TAP, FX BEATS.
+Not mapped: FX TAP (Mixxx's effects follow the deck's tempo). FX BEATS steps the skin's beats on both units;
+how many encoder steps one click is still to be checked (`RONE.FX_BEATS_TICKS = 3`).
 
 ## 3. The FX buttons
 
@@ -190,7 +193,7 @@ know what they do yet, so the mapping doesn't send them.
 | Order of the pad mode buttons; what SHIFT does to the deck buttons | Open |
 | 5.3 ms audio buffer without crackle | Open |
 | NEEDLE strip: does the jump feel right; how its lights work (CC 0x6E?) | Being checked: test 4 |
-| FX TAP, FX BEATS | Not mapped yet |
+| FX BEATS: encoder steps per click (`RONE.FX_BEATS_TICKS`) | Open: next test |
 | What Serato's extra outputs (CC 0x42, 0x45–0x47, 0x6E, 0x4A/0x6A) do | Open |
 
 Settled so far: the crossfader is CC 0x08, not 0x04 (was swapped); pad colours come back after a source switch; FX

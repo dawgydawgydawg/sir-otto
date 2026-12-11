@@ -271,6 +271,22 @@ def hor_side(g, n, mirror):
 def hor_top(g, n):
     return group([header(g, n), overview(g, n)], layout="vertical", obj=f"HorHead{n}", policy="me,f")
 
+def overview_v(g, n):
+    # Serato Vertical: the whole track as a thin strip beside its waveform, cue markers and where you are
+    return ("<Overview>" + tag("ObjectName", "VOverview") + tag("Orientation", "vertical") + tag("Size", "20f,0me") +
+            tag("SizePolicy", "f,me") + tag("Group", g) + conn(f"{g},playposition") +
+            tag("BgColor", "#0c0c0c") + tag("SignalColor", "#888888") +
+            tag("SignalRGBLowColor", T["wave_low"]) + tag("SignalRGBMidColor", T["wave_mid"]) +
+            tag("SignalRGBHighColor", T["wave_high"]) +
+            tag("PlayedOverlayColor", "#aa000000") + tag("PlayPosColor", "#ff2020") + tag("EndOfTrackColor", T["red"]) +
+            "<DefaultMark><Align>left</Align><Color>#ff0000</Color><TextColor>#ffffff</TextColor><Text></Text></DefaultMark>"
+            "<Mark><Control>cue_point</Control><Text></Text><Align>left</Align><Color>#e8822a</Color><TextColor>#ffffff</TextColor></Mark>"
+            "</Overview>")
+
+def vwaves_with_overviews():
+    return group([overview_v("[Channel1]", 1), waveform(1, True), group([], obj="BeatMatchStrip", policy="f,me", size="4f,0me"),
+                  waveform(2, True), overview_v("[Channel2]", 2)], obj="HorWaves", policy="me,me")
+
 def vwaves():
     # Serato Vertical: the two waveforms side by side, scrolling top to bottom
     return group([waveform(1, True), group([], obj="BeatMatchStrip", policy="f,me", size="4f,0me"), waveform(2, True)],
@@ -393,7 +409,7 @@ def vert_deck(n, mirror):
     return group([vert_header(g, n, mirror), body], layout="vertical", obj=f"VDeck{n}", policy="me,me")
 
 def layout_vertical():
-    center = group([vwaves()], obj="VCenter", policy="f,me", size="280f,0me")
+    center = group([vwaves_with_overviews()], obj="VCenter", policy="f,me", size="324f,0me")
     return group([vert_deck(1, False), center, vert_deck(2, True)], obj="LayoutVer", policy="me,f", size="0me,360f",
                  extra=visible_in("ver"))
 
@@ -430,32 +446,48 @@ def mini_deck(n, mirror):
 def layout_library():
     return group([mini_deck(1, False), mini_deck(2, True)], obj="MiniRow", policy="me,f", extra=visible_in("lib"))
 
+FX_BEATS = ["1/16", "1/8", "1/4", "1/2", "3/4", "1", "2", "4", "8", "16", "32"]   # = SIROTTO.BEATS (sir-otto-skin.js)
+
+def arc_knob(inner, size=30):
+    # Serato's FX knob: grey cap, white value arc around it
+    return (tag("Size", f"{size}f,{size}f") + tag("SizePolicy", "f,f") +
+            f"<Knob>{P}img/fxknob_indicator.svg</Knob><BackPath>{P}img/fxknob_bg.svg</BackPath>" +
+            tag("MinAngle", "-135") + tag("MaxAngle", "135") + tag("ArcRadius", str(size / 2 - 2)) +
+            tag("ArcThickness", "2") + tag("ArcBgThickness", "2") + tag("ArcColor", "#ffffff") +
+            tag("ArcBgColor", "#3c3c3c") + inner)
+
 def fx_unit(u):
     grp = f"[EffectRack1_EffectUnit{u}]"
-    assign = [button(f"{d}", f"{grp},group_[Channel{d}]_enable", obj="FxAssign", size="22f,22f", policy="f,f") for d in (1, 2)]
+    assign = [button(t, f"{grp},group_{k}_enable", obj="FxAssign", size="22f,20f", policy="f,f")
+              for t, k in (("1", "[Channel1]"), ("2", "[Channel2]"), ("M", "[MasterOutput]"))]
+    first = [button("⌃", "[Skin],sirotto_fx", obj="FxCollapse", size="30f,20f", policy="f,f")] if u == 1 else []
+    head = group(first + [spacer(policy="me,f", size="1me,1f"), label("CHANNEL", "FxLabel", size="58f,20f", align="right")] + assign,
+                 obj="FxHeadRow", policy="me,f", size="0me,20f")
     slots = []
     for e in (1, 2, 3):
         eg = f"[EffectRack1_EffectUnit{u}_Effect{e}]"
-        on = button("ON", f"{eg},enabled", obj="FxOn", size="30f,22f", policy="f,f")
-        sel = ("<EffectSelector>" + tag("ObjectName", "FxSelect") + tag("Size", "0me,22f") + tag("SizePolicy", "me,f") +
+        sel = ("<EffectSelector>" + tag("ObjectName", "FxSelect") + tag("Size", "0me,24f") + tag("SizePolicy", "me,f") +
                tag("EffectRack", "1") + tag("EffectUnit", str(u)) + tag("Effect", str(e)) + "</EffectSelector>")
-        knob = ("<EffectMetaKnob>" + tag("ObjectName", "FxKnob") + tag("Size", "26f,26f") +
-                f"<Knob>{P}img/knob_indicator.svg</Knob><BackPath>{P}img/knob_bg.svg</BackPath>" +
-                tag("MinAngle", "-135") + tag("MaxAngle", "135") + tag("EffectUnit", str(u)) + tag("Effect", str(e)) +
-                conn(f"{eg},meta") + "</EffectMetaKnob>")
-        slots.append(group([group([sel, on], obj="FxSlotTop", policy="me,f"), group([spacer(policy="me,f", size="1me,1f"), knob,
-                            spacer(policy="me,f", size="1me,1f")], obj="FxKnobRow", policy="me,f")],
-                           layout="vertical", obj="FxSlot", policy="me,f"))
-    mix = ("<KnobComposed>" + tag("ObjectName", "FxKnob") + tag("Size", "26f,26f") +
-           f"<Knob>{P}img/knob_indicator.svg</Knob><BackPath>{P}img/knob_bg.svg</BackPath>" +
-           tag("MinAngle", "-135") + tag("MaxAngle", "135") + conn(f"{grp},mix") + "</KnobComposed>")
-    head = group([label(f"FX {u}", "FxTitle", size="50f,20f", align="center"), group(assign, obj="FxAssignRow", policy="f,f")],
-                 layout="vertical", obj="FxHead", policy="f,f")
-    wet = group([label("WET", "FxLabel", size="30f,14f", align="center"), mix], layout="vertical", obj="FxWet", policy="f,f")
-    return group([head] + slots + [wet], obj=f"FxUnit{u}", policy="me,f")
+        on = button("ON", f"{eg},enabled", obj="FxOn", size="0me,24f", policy="me,f")
+        knob = ("<EffectMetaKnob>" + tag("ObjectName", "FxKnob") + arc_knob(tag("EffectUnit", str(u)) + tag("Effect", str(e)) +
+                conn(f"{eg},meta")) + "</EffectMetaKnob>")
+        row = group([on, spacer(policy="f,f", size="10f,1f"), knob], obj="FxOnRow", policy="me,f")
+        slots.append(group([sel, row], layout="vertical", obj="FxSlot", policy="me,f"))
+    stack = (f'<WidgetStack currentpage="[Skin],sirotto_fx{u}_beats" persist="true">' + tag("ObjectName", "FxBeatsStack") +
+             tag("Size", "0me,24f") + tag("SizePolicy", "me,f") + "<Children>" +
+             "".join(label(t, "FxBeats", align="center", policy="me,me") for t in FX_BEATS) + "</Children></WidgetStack>")
+    down = button("‹", f"[Skin],sirotto_fx{u}_beats_down", obj="FxArrow", states=1, momentary=True, size="18f,24f", policy="f,f")
+    up = button("›", f"[Skin],sirotto_fx{u}_beats_up", obj="FxArrow", states=1, momentary=True, size="18f,24f", policy="f,f")
+    beats = group([down, stack, up], obj="FxBeatsRow", policy="me,f")
+    mix = "<KnobComposed>" + tag("ObjectName", "FxKnob") + arc_knob(conn(f"{grp},mix")) + "</KnobComposed>"
+    wet = group([label("WET", "FxLabel", size="0me,24f", align="right", policy="me,f"), spacer(policy="f,f", size="6f,1f"), mix],
+                obj="FxOnRow", policy="me,f")
+    side = group([beats, wet], layout="vertical", obj="FxSide", policy="f,f", size="104f,0min")
+    body = group(slots + [side], obj="FxBody", policy="me,f")
+    return group([head, body], layout="vertical", obj=f"FxUnit{u}", policy="me,f")
 
 def fx_panel():
-    return group([fx_unit(1), fx_unit(2)], obj="FxPanel", policy="me,f", size="0me,64f",
+    return group([fx_unit(1), fx_unit(2)], obj="FxPanel", policy="me,f", size="0me,92f",
                  extra=conn("[Skin],sirotto_fx", prop="visible"))
 
 def mode_switch():
@@ -520,6 +552,11 @@ def skin_xml():
         ("[Skin],show_maximized_library", "0")])
     attrs += '<attribute config_key="[Skin],sirotto_fx" persist="true">0</attribute>'
     attrs += '<attribute config_key="[Skin],sirotto_prefs">0</attribute>'
+    attrs += '<attribute config_key="[Skin],sirotto_owner">0</attribute>'
+    for u in (1, 2):   # FX beats per unit: index into FX_BEATS, default 2 beats; arrows stepped by sir-otto-skin.js
+        attrs += f'<attribute config_key="[Skin],sirotto_fx{u}_beats" persist="true">6</attribute>'
+        attrs += f'<attribute config_key="[Skin],sirotto_fx{u}_beats_up">0</attribute>'
+        attrs += f'<attribute config_key="[Skin],sirotto_fx{u}_beats_down">0</attribute>'
     return ('<!DOCTYPE skin>\n<skin>\n<manifest>' + tag("title", "sir-otto (Serato style)") +
             tag("author", "sir-otto project; tested by DJ Soul Rebel") + tag("version", "0.5") +
             tag("description", "Serato DJ Pro look for Mixxx 2.5 with Serato's display modes: Vertical, Horizontal, Extended, Library.") +
@@ -551,6 +588,8 @@ def svgs():
         "vdisc_ghost.svg": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <rect x="91" y="0" width="18" height="100" fill="#888888" fill-opacity="0.4"/>
 </svg>''',
+        "fxknob_bg.svg": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><circle cx="15" cy="15" r="10" fill="#6a6a6a"/></svg>''',
+        "fxknob_indicator.svg": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><rect x="14" y="5" width="2" height="9" fill="#ffffff"/></svg>''',
         "vdeck_marker.svg": f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <rect x="94" y="10" width="12" height="90" fill="{red}"/>
   <circle cx="100" cy="100" r="9" fill="#9a9a9a"/>
@@ -720,14 +759,22 @@ QPushButton:hover, WPushButton:hover {{ background-color: {t['btnhover']}; }}
 #MiniTime {{ font-size: 12px; color: #ffffff; }}
 
 /* DJ-FX panel */
-#FxPanel {{ background-color: {t['top']}; padding: 4px 6px; qproperty-layoutSpacing: 10; }}
-#FxUnit1, #FxUnit2 {{ background-color: {t['panel']}; padding: 3px; qproperty-layoutSpacing: 6; }}
-#FxHead, #FxWet, #FxSlot, #FxAssignRow {{ qproperty-layoutSpacing: 2; }}
-#FxSlotTop {{ qproperty-layoutSpacing: 2; }}
-#FxTitle {{ font-size: 11px; font-weight: bold; color: #ffffff; }}
-#FxLabel {{ font-size: 9px; color: {t['dim']}; }}
-#FxAssign, #FxOn {{ background-color: {t['btn']}; border: none; font-size: 10px; font-weight: bold; color: #8a8a8a; }}
-#FxAssign[displayValue="1"], #FxOn[displayValue="1"] {{ background-color: {t['blue']}; color: #ffffff; }}
+#FxPanel {{ background-color: {t['top']}; padding: 4px 6px; qproperty-layoutSpacing: 8; }}
+#FxUnit1, #FxUnit2 {{ background-color: {t['panel']}; padding: 4px 6px; qproperty-layoutSpacing: 4; }}
+#FxHeadRow, #FxAssignRow {{ qproperty-layoutSpacing: 2; }}
+#FxBody {{ qproperty-layoutSpacing: 14; }}
+#FxSlot, #FxSide {{ qproperty-layoutSpacing: 4; }}
+#FxOnRow, #FxBeatsRow {{ qproperty-layoutSpacing: 2; }}
+#FxLabel {{ font-size: 10px; color: {t['dim']}; padding-right: 6px; }}
+#FxCollapse {{ background-color: #000000; border: none; font-size: 14px; color: #ffffff; }}
+#FxAssign {{ background-color: #000000; border: none; font-size: 11px; color: #9a9a9a; }}
+#FxAssign[displayValue="1"] {{ background-color: {t['blue']}; color: #ffffff; }}
+#FxOn {{ background-color: #000000; border: none; font-size: 11px; color: #9a9a9a; }}
+#FxOn[displayValue="1"] {{ background-color: {t['blue']}; color: #ffffff; }}
+#FxArrow {{ background-color: #000000; border: none; font-size: 16px; color: #ffffff; }}
+#FxBeatsStack {{ background-color: transparent; }}
+#FxBeats {{ font-size: 18px; color: #ffffff; background-color: transparent; }}
+#VOverview {{ border: none; }}
 WEffectSelector, #FxSelect {{ background-color: #000000; color: #ffffff; border: 1px solid #333333; font-size: 11px; padding-left: 4px; }}
 WEffectSelector QAbstractItemView {{ background-color: #1c1c1c; color: #ffffff; selection-background-color: {t['blue']}; }}
 

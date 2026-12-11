@@ -29,6 +29,7 @@ DECK_CCS = [("scroll", 0x00), ("platterEncoder", 0x06), ("pitch", 0x09), ("pitch
 GLOBAL_CCS = [(0xBF, "crossfader", 0x08), (0xBF, "faderContourKnob", 0x1D), (0xBF, "xfaderContourKnob", 0x1E),
               (0xBF, "splitCue", 0x2D), (0xBF, "faderReverseSwitch", 0x48), (0xBF, "faderReverseSwitch", 0x49),
               (0xBF, "xfaderReverseSwitch", 0x4A),
+              (0xBF, "fxBeats", 0x03),
               # reported at start-up; one of them is the source switches: re-send the lights
               (0xBF, "sourceSwitch", 0x57), (0xBF, "sourceSwitch", 0x5A), (0xBF, "sourceSwitch", 0x5B),
               (0xBF, "sourceSwitch", 0x60), (0xBE, "sourceSwitch", 0x60)]
@@ -88,6 +89,7 @@ def main():
     </info>
     <controller id="RaneONE">
         <scriptfiles>
+            <file filename="sir-otto-skin.js" functionprefix=""/>
             <file filename="Rane-ONE-Serato-style.js" functionprefix="RONE"/>
         </scriptfiles>
         <controls>
