@@ -281,7 +281,7 @@ setRaw("[Skin]", "sirotto_fx1_beats_up", 1); setRaw("[Skin]", "sirotto_fx1_beats
 check(bt() === 4 && getV(S1, "parameter1") === 2 && getV(S2, "parameter2") === 0.25 && getV(S3, "parameter1") === 4,
   "FX beats > : 4 beats; echo 2 (its longest), tremolo rate 1/4, phaser 4 (" + [getV(S1, "parameter1"), getV(S2, "parameter2"), getV(S3, "parameter1")] + ")");
 check(getV(S2, "parameter1") === 0.6, "FX beats: tremolo's depth untouched");
-for (let i = 0; i < 9; i++) RONE.fxBeats(15, 0x03, 0x3F, 0xBF, "[Master]");      // FX BEATS knob: 9 ticks left = 3 steps
+for (let i = 0; i < 3; i++) RONE.fxBeats(15, 0x03, 0x3F, 0xBF, "[Master]");      // FX BEATS knob: 3 ticks left = 3 steps
 check(bt() === 3 / 4 && getV(S1, "parameter1") === 0.75 && getV("[Skin]", "sirotto_fx2_beats") === 3,
   "FX BEATS knob: 3 steps left on both units (unit 1: " + bt() + ", unit 2 index " + getV("[Skin]", "sirotto_fx2_beats") + ")");
 for (let i = 0; i < 20; i++) { setRaw("[Skin]", "sirotto_fx1_beats_up", 1); setRaw("[Skin]", "sirotto_fx1_beats_up", 0); }

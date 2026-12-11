@@ -649,8 +649,8 @@ RONE.fxRead = function(b) {
     return "off FX" + (pressed + 1);
 };
 // FX BEATS: a relative encoder (0x41 = one step right, 0x3F = one step left; Serato recording 2026-12-10).
-// Like DEPTH it works on both FX units; RONE.FX_BEATS_TICKS encoder steps = one beat value.
-RONE.FX_BEATS_TICKS = 3;
+// Like DEPTH it works on both FX units; RONE.FX_BEATS_TICKS encoder steps = one beat value (3 was too slow).
+RONE.FX_BEATS_TICKS = 1;
 RONE.fxBeatsAcc = 0;
 RONE.fxBeats = function(_ch, _ctl, value) {
     RONE.fxBeatsAcc += value - 0x40;
