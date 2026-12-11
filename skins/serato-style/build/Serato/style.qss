@@ -38,7 +38,7 @@
 #CueGrid, #CueRow { qproperty-layoutSpacing: 3; }
 #CuePadBox { background-color: #1c1c1c; border: none; }
 #CuePad { background-color: #1c1c1c; border: none; color: #5a5a5a; font-size: 18px; }
-#CuePad[displayValue="1"], #CuePad[displayValue="2"] { color: #ffffff; font-size: 12px; text-align: left; padding: 3px 0 0 4px; }
+#CuePad[displayValue="1"], #CuePad[displayValue="2"] { color: #b8b8b8; font-size: 11px; text-align: left; padding: 3px 0 0 6px; }
 #CuePad:hover { background-color: #242424; }
 #CueStrip { background-color: transparent; border: none; color: #ffffff; font-size: 10px; text-align: left; padding-left: 4px; }
 #TabIcon { background-color: #2f6db3; color: #ffffff; font-size: 10px; }
@@ -74,6 +74,28 @@
 #VInfo { qproperty-layoutSpacing: 0; }
 #VCenter { background-color: #000000; }
 #ProgressStrip { border: none; }
+#VHeader { background-color: #000000; padding: 2px 8px 2px 10px; qproperty-layoutSpacing: 14; }
+#VTitle { font-size: 21px; color: #ffffff; }
+#VArtist { font-size: 14px; color: #d0d0d0; }
+#VKey { font-size: 20px; color: #9b4dff; background-color: transparent; }
+#VHeadBpm { font-size: 26px; color: #ffffff; }
+#VLength { font-size: 13px; color: #d8d8d8; qproperty-alignment: 'AlignRight | AlignVCenter'; }
+#VStats, #VKeyCol { qproperty-layoutSpacing: 0; }
+#DeckBar { background-color: #2f6db3; }
+#SavedLoop { background-color: #161616; border: none; color: #4a4a4a; font-size: 14px; text-align: left; padding-left: 8px; }
+#SavedLoop[displayValue="1"] { background-color: #1d2733; color: #d0d0d0; font-size: 11px; }
+#SavedLoop[displayValue="2"] { background-color: #1d2733; color: #ffffff; font-size: 11px; border: 2px solid #2f6db3; }
+#SavedLoop:hover { background-color: #222222; }
+#LoopCell { background-color: transparent; padding: 2px; }
+#LoopCell[highlight="1"] { background-color: #2f6db3; }
+#VDiscStack, #VOver { background-color: transparent; qproperty-layoutSpacing: 0; }
+#VBpm { font-size: 25px; font-weight: bold; color: #000000; background-color: transparent; }
+#VTimes { font-size: 14px; font-weight: bold; color: #000000; background-color: transparent; qproperty-wordWrap: true; }
+#VRate, #VRange { font-size: 11px; color: #000000; background-color: transparent; }
+#DiscIcon { background-color: transparent; border: none; font-size: 15px; color: #ffffff; }
+#DiscIcon[displayValue="1"] { color: #3d8fe6; }
+#GearBtn { background-color: transparent; border: none; font-size: 17px; color: #cfcfcf; }
+#GearBtn:hover { color: #ffffff; }
 #NudgeBtn { background-color: #1c1c1c; border: none; font-size: 12px; color: #dddddd; }
 #SmallIcon { background-color: #000000; border: none; font-size: 13px; color: #ffffff; }
 QPushButton:hover, WPushButton:hover { background-color: #303030; }

@@ -80,31 +80,37 @@ def track_prop(group_, prop, obj, policy="me,min", elide="right"):
             tag("Property", prop) + tag("Group", group_) + tag("Elide", elide) + "</TrackProperty>")
 
 # ---------------------------------------------------------------- deck parts
-def hotcue_pad(g, n):
+def hotcue_pad(g, n, bar=16):
     # Serato pad: dark area with name/"+", coloured strip along the bottom
     top = button("+", f"{g},hotcue_{n}_activate", obj="CuePad", states=2, texts=["+", f"Cue {n}"],
                  display=f"{g},hotcue_{n}_status", policy="me,me", tip="hotcue")
+    # Serato: the name sits on the left; "+" stays centred on an empty pad
+    top = top.replace(escape(f"Cue {n}") + "</Text>", escape(f"  Cue {n}") + "</Text><Alignment>left</Alignment>")
     strip = ("<HotcueButton>" + tag("ObjectName", "CueStrip") + tag("SizePolicy", "me,f") +
-             tag("Size", "0me,16f") + tag("Group", g) + tag("Hotcue", str(n)) + tag("NumberStates", "3") +
+             tag("Size", f"0me,{bar}f") + tag("Group", g) + tag("Hotcue", str(n)) + tag("NumberStates", "3") +
              "".join("<State>" + tag("Number", str(i)) + tag("Text", "" if i == 0 else "▶") +
                      tag("Alignment", "left") + "</State>" for i in range(3)) +
              "</HotcueButton>")
     return group([top, strip], layout="vertical", obj="CuePadBox", policy="me,me")
 
-def hotcue_grid(g):
-    rows = [group([hotcue_pad(g, r * 4 + c + 1) for c in range(4)], obj="CueRow", policy="me,me") for r in range(2)]
+def hotcue_grid(g, bar=16):
+    rows = [group([hotcue_pad(g, r * 4 + c + 1, bar) for c in range(4)], obj="CueRow", policy="me,me") for r in range(2)]
     return group(rows, layout="vertical", obj="CueGrid", policy="me,me")
 
-def loop_grid(g):
+def loop_grid(g, size=None):
     sizes = [["0.125", "1/8"], ["0.25", "1/4"], ["0.5", "1/2"], ["1", "1"]], [["2", "2"], ["4", "4"], ["8", "8"], ["16", "16"]]
     rows = []
     for row in sizes:
-        rows.append(group([button(lbl, f"{g},beatloop_{v}_toggle", obj="LoopBtn", states=2, momentary=True,
-                                  display=f"{g},beatloop_{v}_enabled", policy="me,me") for v, lbl in row],
+        # the cell outlines the selected size (only widget groups have Mixxx's "highlight" property)
+        rows.append(group([group([button(lbl, f"{g},beatloop_{v}_toggle", obj="LoopBtn", states=2, momentary=True,
+                                         display=f"{g},beatloop_{v}_enabled", policy="me,me")], obj="LoopCell", policy="me,me",
+                                 extra=conn(f"{g},beatloop_size", prop="highlight", transform=f"<IsEqual>{v}</IsEqual>"))
+                           for v, lbl in row],
                           obj="LoopRow", policy="me,me"))
     left = button("‹", f"{g},loop_halve", obj="LoopArrow", states=1, momentary=True, size="14f,0me", policy="f,me")
     right = button("›", f"{g},loop_double", obj="LoopArrow", states=1, momentary=True, size="14f,0me", policy="f,me")
-    return group([left, group(rows, layout="vertical", obj="LoopGrid", policy="me,me"), right], obj="LoopBox", policy="me,me")
+    return group([left, group(rows, layout="vertical", obj="LoopGrid", policy="me,me"), right], obj="LoopBox",
+                 policy="me,me" if size is None else "me,f", size=size)
 
 def transport(g):
     sync_off = button("OFF", f"{g},sync_enabled", obj="SyncOff", states=2, texts=["OFF", "OFF"], size="34f,22f",
@@ -279,10 +285,67 @@ def loop_tools(g):
     return group([group(r1, obj="SlotRow", policy="me,f", size="0me,26f"),
                   group(r2, obj="SlotRow", policy="me,f", size="0me,26f")], layout="vertical", obj="SlotRows", policy="me,f")
 
+def saved_loop(g, slot):
+    # Serato saved loop N = Mixxx hot cue 8+N (Mixxx's Serato import puts loops there). Click: empty = save the
+    # current loop (or an auto loop of the selected size), saved = loop on / off. Right-click: clear.
+    h = 8 + slot
+    txt = ["  ⟲", f"  ⟲   Loop {slot}", f"  ⟲   Loop {slot}"]
+    return ("<PushButton>" + tag("ObjectName", "SavedLoop") + tag("SizePolicy", "me,me") + tag("NumberStates", "3") +
+            "".join("<State>" + tag("Number", str(i)) + tag("Text", escape(t)) + tag("Alignment", "left") + "</State>"
+                    for i, t in enumerate(txt)) +
+            tag("LeftClickIsPushButton", "true") + tag("RightClickIsPushButton", "true") +
+            conn(f"{g},hotcue_{h}_activateloop", button="LeftButton", to_widget=False) +
+            conn(f"{g},hotcue_{h}_clear", button="RightButton", to_widget=False) +
+            conn(f"{g},hotcue_{h}_status", from_widget=False) + "</PushButton>")
+
+def saved_loops(g):
+    return group([saved_loop(g, 1), saved_loop(g, 2)], layout="vertical", obj="SlotRows", policy="me,f", size="0me,58f")
+
+def deck_bar():
+    return label("", "DeckBar", size="4f,0me", policy="f,me")
+
 def tab_column():
     tabs = [label("◆", "TabOn", size="26f,58f", align="center"), label("≡", "TabOff", size="26f,58f", align="center"),
             label("⟳", "TabOff", size="26f,58f", align="center"), spacer(policy="f,me")]
     return group(tabs, layout="vertical", obj="TabCol", policy="f,me")
+
+DISC, SQUARE = 232, 128   # platter box; the spinning (OpenGL) square inside it, clear of the text
+
+def vdisc(g, n):
+    # Serato's platter: white disc, black ring, BPM / pitch / times written on it. Mixxx can't draw over the
+    # spinning part (OpenGL), so it is a square in the middle and the text sits in the white around it.
+    sp = ("<Spinny>" + tag("ObjectName", "VirtualDeck") + tag("TooltipId", "spinny") + tag("Group", g) +
+          tag("Size", f"{SQUARE}f,{SQUARE}f") + tag("SizePolicy", "f,f") +
+          f'<PathBackground scalemode="STRETCH_ASPECT">{P}img/vdisc_square.svg</PathBackground>' +
+          f'<PathForeground scalemode="STRETCH_ASPECT">{P}img/vdisc_needle.svg</PathForeground>' +
+          f'<PathGhost scalemode="STRETCH_ASPECT">{P}img/vdisc_ghost.svg</PathGhost>' + "</Spinny>")
+    row = group([spacer(policy="me,f", size="1me,1f"), sp, spacer(policy="me,f", size="1me,1f")], obj="VOver", policy="me,f")
+    disc = group([spacer(policy="me,me"), row, spacer(policy="me,me")], layout="vertical", obj="VDisc", policy="me,me",
+                 extra=f'<BackPath scalemode="STRETCH">{P}img/vdisc.svg</BackPath>')
+    bpm = ("<NumberBpm>" + tag("ObjectName", "VBpm") + tag("Channel", str(n)) + tag("NumberOfDigits", "1") +
+           tag("Alignment", "center") + tag("Size", "0me,32f") + tag("SizePolicy", "me,f") + conn(f"{g},visual_bpm") + "</NumberBpm>")
+    pos = ("<NumberPos>" + tag("ObjectName", "VTimes") + tag("Channel", str(n)) + tag("Alignment", "center") +
+           tag("Size", "100f,36f") + tag("SizePolicy", "f,f") + "</NumberPos>")
+    posrow = group([spacer(policy="me,f", size="1me,1f"), pos, spacer(policy="me,f", size="1me,1f")], obj="VOver", policy="me,f")
+    texts = group([spacer(policy="f,f", size="1f,14f"), bpm, spacer(policy="me,me"), posrow, spacer(policy="f,f", size="1f,20f")],
+                  layout="vertical", obj="VOver", policy="me,me")
+    rate = ("<NumberRate>" + tag("ObjectName", "VRate") + tag("Channel", str(n)) + tag("NumberOfDigits", "1") +
+            tag("Alignment", "center") + tag("Size", "36f,16f") + "</NumberRate>")
+    rng = ("<RateRange>" + tag("ObjectName", "VRange") + tag("Group", g) + tag("Alignment", "center") +
+           tag("Size", "36f,16f") + conn(f"{g},rateRange") + "</RateRange>")
+    side = (DISC - SQUARE) // 2
+    prow = group([spacer(policy="f,f", size=f"{side - 37}f,1f"), rate, spacer(policy="me,f", size="1me,1f"), rng,
+                  spacer(policy="f,f", size=f"{side - 37}f,1f")], obj="VOver", policy="me,f")
+    pitch = group([spacer(policy="me,me"), prow, spacer(policy="me,me")], layout="vertical", obj="VOver", policy="me,me")
+    keylock = button("♩", f"{g},keylock", obj="DiscIcon", size="24f,24f", policy="f,f")
+    slip = button("⧩", f"{g},slip_enabled", obj="DiscIcon", size="24f,24f", policy="f,f")
+    censor = button("⟲", f"{g},reverseroll", obj="DiscIcon", states=1, momentary=True, size="24f,24f", policy="f,f")
+    eject = button("⏏", f"{g},eject", obj="DiscIcon", states=1, momentary=True, size="24f,24f", policy="f,f")
+    top = group([keylock, spacer(policy="me,f", size="1me,1f"), slip], obj="VOver", policy="me,f")
+    bot = group([censor, spacer(policy="me,f", size="1me,1f"), eject], obj="VOver", policy="me,f")
+    icons = group([top, spacer(policy="me,me"), bot], layout="vertical", obj="VOver", policy="me,me")
+    # Mixxx stacks the first child on top: text and icons first, the disc underneath
+    return group([icons, pitch, texts, disc], layout="stacked", obj="VDiscStack", policy="f,f", size=f"{DISC}f,{DISC}f")
 
 def vdeck_block(g, n):
     start = button("⏮", f"{g},start", obj="TransportBtn", states=1, momentary=True, size="32f,22f", policy="f,f")
@@ -292,26 +355,26 @@ def vdeck_block(g, n):
             tag("Group", g) + conn(f"{g},playposition") + tag("BgColor", "#000000") + tag("SignalColor", "#000000") +
             tag("SignalRGBLowColor", "#000000") + tag("SignalRGBMidColor", "#000000") + tag("SignalRGBHighColor", "#000000") +
             tag("PlayedOverlayColor", "#ffffff") + tag("PlayPosColor", "#ffffff") + "</Overview>")
-    keylock = button("♩", f"{g},keylock", obj="KeylockBtn", size="24f,22f", policy="f,f")
-    slip = button("⧩", f"{g},slip_enabled", obj="KeylockBtn", size="24f,22f", policy="f,f")
-    icons = group([keylock, spacer(policy="me,f", size="1me,1f"), slip], obj="VIcons", policy="me,f")
-    sp = ("<Spinny>" + tag("ObjectName", "VirtualDeck") + tag("TooltipId", "spinny") + tag("Group", g) +
-          tag("Size", "176f,176f") + tag("SizePolicy", "f,f") +
-          f'<PathBackground scalemode="STRETCH_ASPECT">{P}img/vdeck_bg.svg</PathBackground>' +
-          f'<PathForeground scalemode="STRETCH_ASPECT">{P}img/vdeck_marker.svg</PathForeground>' +
-          f'<PathGhost scalemode="STRETCH_ASPECT">{P}img/vdeck_ghost.svg</PathGhost>' + "</Spinny>")
-    spr = group([spacer(policy="me,f", size="1me,1f"), sp, spacer(policy="me,f", size="1me,1f")], obj="SpinRow", policy="me,f")
-    rate = ("<NumberRate>" + tag("ObjectName", "RateText") + tag("Channel", str(n)) + tag("NumberOfDigits", "1") + "</NumberRate>")
-    rng = ("<RateRange>" + tag("ObjectName", "RangeText") + tag("Group", g) + conn(f"{g},rateRange") + "</RateRange>")
-    pos = ("<NumberPos>" + tag("ObjectName", "VTime") + tag("Channel", str(n)) + tag("Alignment", "center") +
-           tag("SizePolicy", "me,min") + "</NumberPos>")
-    censor = button("⟲", f"{g},reverseroll", obj="SmallIcon", states=1, momentary=True, size="24f,22f", policy="f,f")
-    eject = button("⏏", f"{g},eject", obj="SmallIcon", states=1, momentary=True, size="24f,22f", policy="f,f")
-    bottom = group([censor, group([pos, group([rate, rng], obj="RateRow", policy="me,min")], layout="vertical",
-                                  obj="VInfo", policy="me,min"), eject], obj="VBottom", policy="me,min")
-    return group([trans, prog, icons, spr, bottom], layout="vertical", obj="VDeckBlock", policy="f,me", size="236f,0me")
+    disc = group([spacer(policy="me,f", size="1me,1f"), vdisc(g, n), spacer(policy="me,f", size="1me,1f")], obj="VOver", policy="me,f")
+    return group([trans, prog, spacer(policy="me,me"), disc, spacer(policy="me,me")], layout="vertical", obj="VDeckBlock",
+                 policy="f,me", size="240f,0me")
+
+def vheader(g, n):
+    names = group([track_prop(g, "title", "VTitle"), track_prop(g, "artist", "VArtist")], layout="vertical",
+                  obj="TrackNames", policy="me,min")
+    key = ("<Key>" + tag("ObjectName", "VKey") + tag("Group", g) + tag("Size", "56f,30f") + tag("SizePolicy", "f,f") +
+           tag("Alignment", "right") + conn(f"{g},visual_key") + "</Key>")
+    keycol = group([key, spacer(policy="f,me", size="1f,1me")], layout="vertical", obj="VKeyCol", policy="f,me")
+    bpm = ("<NumberBpm>" + tag("ObjectName", "VHeadBpm") + tag("Channel", str(n)) + tag("NumberOfDigits", "0") +
+           tag("Alignment", "right") + tag("Size", "0min,30f") + conn(f"{g},file_bpm") + "</NumberBpm>")
+    dur = track_prop(g, "durationTextCentiseconds", "VLength", policy="min,min")
+    right = group([bpm, dur], layout="vertical", obj="VStats", policy="min,me")
+    return group([names, keycol, right], obj="VHeader", policy="me,f", size="0me,62f")
 
 def vert_header(g, n, mirror):
+    return vheader(g, n)
+
+def old_vert_header(g, n, mirror):
     num = label(str(n), "DeckNum", size="30f,0me", align="center", policy="f,me")
     sync_off = ("<PushButton>" + tag("ObjectName", "SyncOff") + tag("Size", "40f,24f") + tag("NumberStates", "1") +
                 "<State><Number>0</Number><Text>OFF</Text></State>" + tag("LeftClickIsPushButton", "true") +
@@ -324,8 +387,8 @@ def vert_header(g, n, mirror):
 
 def vert_deck(n, mirror):
     g = f"[Channel{n}]"
-    left = group([hotcue_grid(g), loop_tools(g), loop_grid(g)], layout="vertical", obj="VPads", policy="me,me")
-    body = [tab_column(), left, vdeck_block(g, n), meter_gain(g)]
+    left = group([hotcue_grid(g, bar=24), saved_loops(g), loop_grid(g, size="0me,60f")], layout="vertical", obj="VPads", policy="me,me")
+    body = [deck_bar(), left, vdeck_block(g, n), meter_gain(g)]
     body = group(body if not mirror else list(reversed(body)), obj="VBody", policy="me,me")
     return group([vert_header(g, n, mirror), body], layout="vertical", obj=f"VDeck{n}", policy="me,me")
 
@@ -425,7 +488,11 @@ def topbar():
            f"<PathBack scalemode=\"STRETCH\">{P}img/mvu_back.png</PathBack><PathVu scalemode=\"STRETCH\">{P}img/mvu_front.png</PathVu>" +
            tag("Horizontal", "true") + tag("PeakHoldSize", "3") + tag("PeakHoldTime", "500") +
            tag("PeakFallTime", "50") + tag("PeakFallStep", "2") + conn("[Main],vu_meter") + "</VuMeter>")
-    right = group([master_lbl, mvu, spacer(size="6f,1f", policy="f,f"), master], obj="TopRight", policy="min,min")
+    # Serato's settings gear: Mixxx has no control for Preferences, so the gear sets [Skin],sirotto_prefs;
+    # the controller mapping logs it and the sir-otto launcher presses Ctrl+P (tools/../README)
+    gear = button("⚙", "[Skin],sirotto_prefs", obj="GearBtn", states=1, momentary=True, size="28f,22f", policy="f,f")
+    right = group([master_lbl, mvu, spacer(size="6f,1f", policy="f,f"), master, spacer(size="8f,1f", policy="f,f"), gear],
+                  obj="TopRight", policy="min,min")
     left = group([group([clock, cpu], layout="vertical", obj="ClockBox", policy="f,min"), spacer(size="10f,1f", policy="f,f"),
                   mode_switch(), spacer(size="12f,1f", policy="f,f"), quant, rec,
                   button("FX", "[Skin],sirotto_fx", obj="TopBtn", size="32f,20f", policy="f,f")], obj="TopLeft", policy="min,min")
@@ -452,6 +519,7 @@ def skin_xml():
         ("[App],num_decks", "2"), ("[Controls],ShowDurationRemaining", "2"),
         ("[Skin],show_maximized_library", "0")])
     attrs += '<attribute config_key="[Skin],sirotto_fx" persist="true">0</attribute>'
+    attrs += '<attribute config_key="[Skin],sirotto_prefs">0</attribute>'
     return ('<!DOCTYPE skin>\n<skin>\n<manifest>' + tag("title", "sir-otto (Serato style)") +
             tag("author", "sir-otto project; tested by DJ Soul Rebel") + tag("version", "0.5") +
             tag("description", "Serato DJ Pro look for Mixxx 2.5 with Serato's display modes: Vertical, Horizontal, Extended, Library.") +
@@ -469,6 +537,19 @@ def svgs():
   <circle cx="100" cy="100" r="99" fill="#000000"/>
   <circle cx="100" cy="100" r="90" fill="#3a3a3a"/>
   <circle cx="100" cy="100" r="84" fill="#ffffff"/>
+</svg>''',
+        "vdisc.svg": f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 232">
+  <rect width="232" height="232" fill="{T['panel']}"/>
+  <circle cx="116" cy="116" r="115" fill="#000000"/>
+  <circle cx="116" cy="116" r="101" fill="#ffffff"/>
+</svg>''',
+        "vdisc_square.svg": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#ffffff"/></svg>''',
+        "vdisc_needle.svg": f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect x="91" y="0" width="18" height="100" fill="{red}"/>
+  <circle cx="100" cy="100" r="16" fill="#b4b4b4"/>
+</svg>''',
+        "vdisc_ghost.svg": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect x="91" y="0" width="18" height="100" fill="#888888" fill-opacity="0.4"/>
 </svg>''',
         "vdeck_marker.svg": f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <rect x="94" y="10" width="12" height="90" fill="{red}"/>
@@ -557,7 +638,7 @@ def qss():
 #CueGrid, #CueRow {{ qproperty-layoutSpacing: 3; }}
 #CuePadBox {{ background-color: {t['panel2']}; border: none; }}
 #CuePad {{ background-color: {t['panel2']}; border: none; color: #5a5a5a; font-size: 18px; }}
-#CuePad[displayValue="1"], #CuePad[displayValue="2"] {{ color: #ffffff; font-size: 12px; text-align: left; padding: 3px 0 0 4px; }}
+#CuePad[displayValue="1"], #CuePad[displayValue="2"] {{ color: #b8b8b8; font-size: 11px; text-align: left; padding: 3px 0 0 6px; }}
 #CuePad:hover {{ background-color: #242424; }}
 #CueStrip {{ background-color: transparent; border: none; color: #ffffff; font-size: 10px; text-align: left; padding-left: 4px; }}
 #TabIcon {{ background-color: {t['blue']}; color: #ffffff; font-size: 10px; }}
@@ -593,6 +674,28 @@ def qss():
 #VInfo {{ qproperty-layoutSpacing: 0; }}
 #VCenter {{ background-color: #000000; }}
 #ProgressStrip {{ border: none; }}
+#VHeader {{ background-color: #000000; padding: 2px 8px 2px 10px; qproperty-layoutSpacing: 14; }}
+#VTitle {{ font-size: 21px; color: #ffffff; }}
+#VArtist {{ font-size: 14px; color: #d0d0d0; }}
+#VKey {{ font-size: 20px; color: #9b4dff; background-color: transparent; }}
+#VHeadBpm {{ font-size: 26px; color: #ffffff; }}
+#VLength {{ font-size: 13px; color: #d8d8d8; qproperty-alignment: 'AlignRight | AlignVCenter'; }}
+#VStats, #VKeyCol {{ qproperty-layoutSpacing: 0; }}
+#DeckBar {{ background-color: {t['blue']}; }}
+#SavedLoop {{ background-color: #161616; border: none; color: #4a4a4a; font-size: 14px; text-align: left; padding-left: 8px; }}
+#SavedLoop[displayValue="1"] {{ background-color: #1d2733; color: #d0d0d0; font-size: 11px; }}
+#SavedLoop[displayValue="2"] {{ background-color: #1d2733; color: #ffffff; font-size: 11px; border: 2px solid {t['blue']}; }}
+#SavedLoop:hover {{ background-color: #222222; }}
+#LoopCell {{ background-color: transparent; padding: 2px; }}
+#LoopCell[highlight="1"] {{ background-color: {t['blue']}; }}
+#VDiscStack, #VOver {{ background-color: transparent; qproperty-layoutSpacing: 0; }}
+#VBpm {{ font-size: 25px; font-weight: bold; color: #000000; background-color: transparent; }}
+#VTimes {{ font-size: 14px; font-weight: bold; color: #000000; background-color: transparent; qproperty-wordWrap: true; }}
+#VRate, #VRange {{ font-size: 11px; color: #000000; background-color: transparent; }}
+#DiscIcon {{ background-color: transparent; border: none; font-size: 15px; color: #ffffff; }}
+#DiscIcon[displayValue="1"] {{ color: {t['bluetext']}; }}
+#GearBtn {{ background-color: transparent; border: none; font-size: 17px; color: #cfcfcf; }}
+#GearBtn:hover {{ color: #ffffff; }}
 #NudgeBtn {{ background-color: {t['btn']}; border: none; font-size: 12px; color: #dddddd; }}
 #SmallIcon {{ background-color: #000000; border: none; font-size: 13px; color: #ffffff; }}
 QPushButton:hover, WPushButton:hover {{ background-color: {t['btnhover']}; }}

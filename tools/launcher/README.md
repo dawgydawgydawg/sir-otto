@@ -20,6 +20,13 @@ With two controllers plugged in it asks which one you are playing on.
 Each laptop keeps its own setups in `~/.config/sir-otto/sound/`, because sound devices differ between
 machines. On a new laptop: install, start once per controller, check Sound Hardware, close Mixxx. Done.
 
+## The skin's settings gear
+
+The sir-otto skin has Serato's ⚙ gear (top right). Mixxx has no control that opens Preferences, so: the gear sets
+`[Skin],sirotto_prefs`, the NS7 / Rane ONE mapping logs `sir-otto: open preferences`, and the launcher, which
+watches Mixxx's log while Mixxx runs, presses Ctrl+P (`press-keys.py`: X11 only, standard Python, no installs).
+The launcher starts Mixxx with `--log-flush-level warning` so the line arrives at once.
+
 ## Install (per laptop, no password needed)
 
 ```sh

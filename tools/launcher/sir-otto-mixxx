@@ -81,7 +81,26 @@ status() {
     echo "Mixxx now uses:"; grep -o 'samplerate="[0-9]*"\|SoundDevice name="[^"]*"' "$SOUNDCONF" 2>/dev/null | sed 's/^/  /'
 }
 
+# The skin's settings gear (Serato opens its setup from one): Mixxx has no control for Preferences, so the
+# gear makes the controller mapping log "sir-otto: open preferences" and this answers it with Ctrl+P.
+# Mixxx must write warnings to its log straight away for that: --log-flush-level warning (added below).
+PREFS_LINE="sir-otto: open preferences"
+HERE=$(dirname "$(readlink -f "$0")")
+prefs_gear_watch() {
+    [ -n "${DISPLAY:-}" ] && command -v python3 >/dev/null 2>&1 || return 0
+    tail -n0 -F "$MIXXX_DIR/mixxx.log" 2>/dev/null | grep --line-buffered -F "$PREFS_LINE" | while read -r _; do
+        sleep 0.15; python3 "$HERE/press-keys.py" ctrl+p >/dev/null 2>&1
+    done
+}
+
 run_mixxx() {   # like Mixxx's own menu entry: pause the desktop sound server while Mixxx runs
+    prefs_gear_watch & local watcher=$!
+    run_mixxx_now "$@"; local rc=$?
+    pkill -P "$watcher" 2>/dev/null; kill "$watcher" 2>/dev/null
+    return $rc
+}
+
+run_mixxx_now() {
     local started="$PROFILES/.started"
     rm -f "$started"
     if command -v pasuspender >/dev/null 2>&1; then
@@ -104,6 +123,8 @@ main() {
             *) args+=("$1"); shift ;;
         esac
     done
+    # the settings gear needs Mixxx's warnings in its log at once (see prefs_gear_watch)
+    case " ${args[*]:-} " in *" --log-flush-level "*) ;; *) args+=(--log-flush-level warning) ;; esac
 
     mkdir -p "$PROFILES" "$MIXXX_DIR"
     exec 9>"$PROFILES/.lock"

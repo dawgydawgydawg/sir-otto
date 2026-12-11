@@ -50,7 +50,27 @@ RONE.padColor = function(rgb) {
 RONE.shift = false;
 
 // ---- init / shutdown --------------------------------------------------------
+// ---- the skin's settings gear ----------------------------------------------
+// Serato opens its setup from a gear; Mixxx has no control for Preferences. The sir-otto skin's gear sets
+// [Skin],sirotto_prefs, this logs a line, and the sir-otto launcher (which watches Mixxx's log) presses Ctrl+P.
+// The skin creates that control after the controllers start, so keep trying for a minute.
+RONE.PREFS_LINE = "sir-otto: open preferences";
+RONE.watchPrefsGear = function() {
+    var tries = 0;
+    RONE.prefsTimer = engine.beginTimer(1000, function() {
+        var c;
+        tries++;
+        try {
+            c = engine.makeConnection("[Skin]", "sirotto_prefs", function(v) {
+                if (v > 0) { console.warn(RONE.PREFS_LINE); }
+            });
+        } catch (e) { c = undefined; }
+        if (c || tries >= 60) { engine.stopTimer(RONE.prefsTimer); RONE.prefsTimer = 0; }
+    });
+};
+
 RONE.init = function(_id, _debugging) {
+    RONE.watchPrefsGear();
     console.warn("RONE version " + RONE.VERSION + " loaded");
     RONE.connections = [];
     RONE.decks = [new RONE.Deck(0), new RONE.Deck(1)];
@@ -79,6 +99,7 @@ RONE.init = function(_id, _debugging) {
 };
 
 RONE.shutdown = function() {
+    if (RONE.prefsTimer) { engine.stopTimer(RONE.prefsTimer); }
     if (RONE.keepAlive) { engine.stopTimer(RONE.keepAlive); }
     RONE.decks.forEach(function(d) {
         d.motor(RONE.MOTOR.stop);

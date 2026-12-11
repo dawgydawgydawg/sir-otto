@@ -41,7 +41,7 @@ global.engine = {
   getParameter: (g, k) => vals[g + k + "#p"] ?? 0,
   makeConnection: (g, k, cb) => { (listeners[g + k] = listeners[g + k] || []).push(cb); return {trigger() { cb(getV(g, k)); }}; },
   beginTimer: (ms, f, once) => { if (once) { oneShots.push({at: now + ms, f}); return 1000 + oneShots.length; } timers.push(f); return timers.length; },
-  stopTimer: id => { if (id > 1000) oneShots[id - 1001].f = null; },
+  stopTimer: id => { if (id > 1000) oneShots[id - 1001].f = null; else if (timers[id - 1]) timers[id - 1] = () => {}; },
   softTakeover() {},
 };
 global.midi = {sendShortMsg: (a, b, c) => sent.push([a, b, c]), sendSysexMsg: () => {}};

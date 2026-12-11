@@ -126,7 +126,27 @@ NS7S.fourteenBit = function(key, part, value) {
 };
 
 // ---- init / shutdown --------------------------------------------------------
+// ---- the skin's settings gear ----------------------------------------------
+// Serato opens its setup from a gear; Mixxx has no control for Preferences. The sir-otto skin's gear sets
+// [Skin],sirotto_prefs, this logs a line, and the sir-otto launcher (which watches Mixxx's log) presses Ctrl+P.
+// The skin creates that control after the controllers start, so keep trying for a minute.
+NS7S.PREFS_LINE = "sir-otto: open preferences";
+NS7S.watchPrefsGear = function() {
+    var tries = 0;
+    NS7S.prefsTimer = engine.beginTimer(1000, function() {
+        var c;
+        tries++;
+        try {
+            c = engine.makeConnection("[Skin]", "sirotto_prefs", function(v) {
+                if (v > 0) { console.warn(NS7S.PREFS_LINE); }
+            });
+        } catch (e) { c = undefined; }
+        if (c || tries >= 60) { engine.stopTimer(NS7S.prefsTimer); NS7S.prefsTimer = 0; }
+    });
+};
+
 NS7S.init = function(_id, _debugging) {
+    NS7S.watchPrefsGear();
     console.warn("NS7S version " + NS7S.VERSION + " loaded");
     NS7S.decks = [new NS7S.Deck(0), new NS7S.Deck(1)];
     NS7S.vuChannelMode = true;      // front switch: CH1-CH2 (true) or master
@@ -191,6 +211,7 @@ NS7S.init = function(_id, _debugging) {
 };
 
 NS7S.shutdown = function() {
+    if (NS7S.prefsTimer) { engine.stopTimer(NS7S.prefsTimer); }
     NS7S.decks.forEach(function(d) {
         d.motor(NS7S.MOTOR.stop);
         if (d.timer) { engine.stopTimer(d.timer); }
