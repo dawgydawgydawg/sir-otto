@@ -63,7 +63,7 @@ channel 2 for the right side.
 | SCROLL/LOAD push | 0x07 | Load deck (twice = instant doubles) |
 | PITCH BEND − / + | 0x0B / 0x0C | Temporary slow down / speed up |
 | CENSOR | 0x10 | Reverse while held |
-| Headphone CUE | 0x1B | Headphone cue for this channel (being checked, see [open questions](#6-open-questions)) |
+| Headphone CUE | 0x1B | Headphone cue for this channel. The ONE keeps the on/off state and light itself; each press sends the state of **both** CUE buttons, twice, so Mixxx copies the state |
 | RANGE | 0x2B | Pitch range 8 / 16 / 50 % |
 
 ### Pads and the pad section: notes on channel 5 / 6
@@ -103,6 +103,18 @@ channel 2 for the right side.
 | Crossfader reverse (hamster) switch | 0x4A |
 | Sent at start-up, one of them is probably the source switches | 0x57, 0x5A, 0x5B, 0x60 (also 0x60 on channel 15) |
 | SHIFT | note 0x32 |
+
+### Hardware knobs that still report: control changes on channel 15
+
+The ONE does these itself, but it tells the computer where they are (found with the test bench, 2026-12-10).
+
+| Control | CC |
+|---|---|
+| CUE MIX | 0x2D |
+| CUE LEVEL | 0x2F |
+| MAIN | 0x23 |
+| BOOTH (*probably*: turned in the same test, being confirmed) | 0x24 |
+| Also in the start-up report, probably the mic knobs | 0x4B, 0x4C, 0x4D, 0x5B, 0x5C, 0x5D |
 
 ### FX: notes on channel 9 (left) / 10 (right)
 
@@ -164,8 +176,7 @@ know what they do yet, so the mapping doesn't send them.
 
 | Question | Status |
 |---|---|
-| Speakers on MAIN only play a channel while its headphone CUE button is **held** | **Being checked** (recording running, 2026-12-10). Nothing in the mapping should let CUE touch the main output |
-| CUE MIX knob: Rane mixer style wanted (left = only cued channels, silence if none; right = main) | **To change**: now, with no CUE lit, the headphone cue carries the main mix, so the knob seems to do nothing |
+| Headphone CUE after the fix (Mixxx copies the ONE's state) | Being confirmed: test 2 on the test bench |
 | Is the cue leaking into the main output? | Open, to check with speakers |
 | Which fader reverse switch is channel 1 and which is channel 2 (CC 0x48 / 0x49) | Open |
 | Pitch fader direction | Open |
@@ -174,11 +185,15 @@ know what they do yet, so the mapping doesn't send them.
 | NEEDLE strip, FX TAP, FX BEATS | Not mapped yet |
 | What Serato's extra outputs (CC 0x42, 0x45–0x47, 0x6E, 0x4A/0x6A) do | Open |
 
-Settled so far: the crossfader is CC 0x08, not 0x04 (was swapped); with nothing cued the crossfader works in the
-headphones too; pad colours come back after a source switch; FX buttons, lights and paddles (section 3).
+Settled so far: the crossfader is CC 0x08, not 0x04 (was swapped); pad colours come back after a source switch; FX
+buttons, lights and paddles (section 3); speakers on MAIN play normally with no CUE lit (test 1); CUE MIX is Rane
+mixer style (owner's choice: left = only cued channels, silence if none; right = main); the headphone CUE trouble
+was the mapping flipping the state on each of the ONE's two reports per press (test 1).
 
 ## 7. How to check things yourself
 
+* **Test together:** the [test bench](../../../tools/testbench) shows the ONE from above, moving live, with the
+  questions and answer buttons next to it.
 * **See what the ONE sends:** `aconnect -l` shows the ONE's client number (for example 20), then
   `aseqdump -p 20:0` prints every message. Mixxx can keep running.
 * **See what the mapping did:** with `RONE.DEBUG = true` (the default while testing) the mapping writes lines

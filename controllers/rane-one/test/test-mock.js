@@ -157,9 +157,13 @@ RONE.eqLow(0, 0x19, 0, 0xB0, A); RONE.eqHigh(0, 0x17, 64, 0xB0, A); RONE.filter(
 check(P("[EqualizerRack1_[Channel1]_Effect1]", "parameter1") === 0 && P("[EqualizerRack1_[Channel1]_Effect1]", "parameter3") === 0.5
   && P("[QuickEffectRack1_[Channel1]]", "super1") === 0.5, "EQ low kill, high and filter centred");
 check(getV(X, "headMix") === -1, "Rane style: headphone cue output carries only cued channels (CUE MIX knob blends in the main)");
-RONE.pflButton(0, 0x1B, 0x7f, 0x90, A); RONE.updateHeadMix();
-check(getV(X, "headMix") === -1 && getV(A, "pfl") === 1, "a CUE button press lights the channel's cue");
-RONE.pflButton(0, 0x1B, 0x7f, 0x90, A); RONE.updateHeadMix();
+// the ONE sends both buttons' states, twice, on each press
+const cuePress = (on1, on2) => { for (let k = 0; k < 2; k++) {
+  RONE.pflButton(0, 0x1B, on1 ? 0x7f : 0, on1 ? 0x90 : 0x80, A); RONE.pflButton(1, 0x1B, on2 ? 0x7f : 0, on2 ? 0x91 : 0x81, G); } };
+cuePress(true, false);
+check(getV(X, "headMix") === -1 && getV(A, "pfl") === 1 && getV(G, "pfl") === 0, "CUE 1 press (state sent twice): Mixxx cues channel 1 only");
+cuePress(false, false);
+check(getV(A, "pfl") === 0, "CUE 1 pressed again: cue off");
 sent.length = 0; RONE.decks[1].refreshLeds();
 check(sent.filter(m => m[0] === 0x95 && m[1] >= 0x14 && m[1] <= 0x1B).length >= 8, "lights re-sent for deck 2's pads");
 

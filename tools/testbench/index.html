@@ -157,6 +157,8 @@ function c(ch, num, id) { MAP["c" + ch + ":" + num] = id; }
 n(15, 0x32, "d1shift");
 c(15, 0x08, "xfader"); c(15, 0x04, "depth"); c(15, 0x1D, "fcontour"); c(15, 0x1E, "xcontour"); c(15, 0x2D, "split");
 c(15, 0x48, "frev1"); c(15, 0x49, "frev2"); c(15, 0x4A, "xrev");
+// hardware knobs: the ONE handles them itself but reports their positions (MIDI channel 15)
+c(14, 0x2D, "cuemix"); c(14, 0x2F, "cuelevel"); c(14, 0x23, "main"); c(14, 0x24, "booth");
 const RELATIVE = new Set(["d1scroll", "d2scroll", "d1platter", "d2platter"]);
 
 // ---------- drawing ----------

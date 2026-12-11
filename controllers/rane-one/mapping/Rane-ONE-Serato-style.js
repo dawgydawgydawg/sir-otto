@@ -1085,10 +1085,12 @@ RONE.updateHeadMix = function() {
     }
 };
 
-// headphone CUE buttons: Mixxx's headphone cue (sent to outputs 3-4)
+// headphone CUE buttons: Mixxx's headphone cue (sent to outputs 3-4). The ONE
+// keeps their on/off state (and light) itself: each press sends the state of BOTH
+// buttons, twice, so Mixxx copies the state (toggling would undo every press).
 RONE.pflButton = function(_ch, _ctl, value, status, group) {
     if (RONE.DEBUG) { console.warn("RONE headphone CUE " + group + " in: status 0x" + status.toString(16) + " value " + value); }
-    if (RONE.pressed(value, status)) { script.toggleControl(group, "pfl"); }
+    engine.setValue(group, "pfl", RONE.pressed(value, status) ? 1 : 0);
 };
 // SPLIT CUE: cue on the left ear, main on the right
 RONE.splitCue = function(_ch, _ctl, value) {
