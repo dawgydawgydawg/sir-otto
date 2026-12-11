@@ -298,6 +298,21 @@ check(JSON.stringify(nl()) === "[1,2,5,7,8]", "NEEDLE lights: 1 at the start, 8 
 sent.length = 0; setRaw("[Channel1]", "track_loaded", 0);
 check(JSON.stringify(nl()) === "[0]", "NEEDLE lights: 0 when the track is ejected (" + nl() + ")");
 
+// 15. Platter for the skin: needle angle from the track position (33 1/3 rpm), BPM split into whole + decimal
+Object.assign(vals, {"[Channel1]track_samplerate": 44100, "[Channel1]track_samples": 44100 * 2 * 180});   // a 3-minute track
+const ang = () => getV("[Skin]", "sirotto_d1_angle");
+check(SIROTTO.platterTimer > 0, "platter: the needle timer runs once the skin is connected");
+setRaw("[Channel1]", "playposition", 0.45 / 180); SIROTTO.turnPlatters();          // 0.45 s = a quarter turn
+check(Math.abs(ang() - 0.25) < 0.001, "platter: 0.45 s into the track = a quarter turn (" + ang() + ")");
+setRaw("[Channel1]", "playposition", 1.8 / 180); SIROTTO.turnPlatters();           // exactly one turn
+check(ang() === 0, "platter: one full turn is back at the top (" + ang() + ")");
+setRaw("[Channel1]", "playposition", -0.45 / 180); SIROTTO.turnPlatters();         // before the start (lead-in)
+check(Math.abs(ang() - 0.75) < 0.001, "platter: before the track start turns backwards (" + ang() + ")");
+setRaw("[Channel1]", "visual_bpm", 66.96);
+check(getV("[Skin]", "sirotto_d1_bpm_int") === 67 && getV("[Skin]", "sirotto_d1_bpm_dec") === 0, "BPM 66.96 shows 67 .0");
+setRaw("[Channel1]", "visual_bpm", 127.94);
+check(getV("[Skin]", "sirotto_d1_bpm_int") === 127 && getV("[Skin]", "sirotto_d1_bpm_dec") === 9, "BPM 127.94 shows 127 .9");
+
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

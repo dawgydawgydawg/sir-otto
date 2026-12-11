@@ -7,6 +7,10 @@
 //    follows. Mixxx has no such value: each effect has its own beat setting. The skin keeps the unit's value
 //    ([Skin],sirotto_fx<N>_beats = an index into SIROTTO.BEATS, shown by a page stack) and this sets each
 //    loaded effect's own beat setting from it. Arrows (and controller knobs) step it here, stopping at the ends.
+// 3. Platter (Vertical view): Serato writes the BPM and times over its spinning needle. Mixxx's own platter is an
+//    OpenGL window that hides anything written over it, so the skin's needle is a plain rotating image and this
+//    turns it ([Skin],sirotto_d<N>_angle = part of a turn, 33 1/3 rpm of track time, so it follows scratches).
+//    It also splits the BPM into the big whole number and the small decimal ([Skin],sirotto_d<N>_bpm_int / _dec).
 //
 // The skin creates its controls after the controllers start, so connecting retries for a minute. With two sir-otto
 // controllers plugged in, only the first one to connect does this (so the gear does not press Ctrl+P twice).
@@ -22,6 +26,11 @@ SIROTTO.id = 0;
 SIROTTO.active = false;
 SIROTTO.timer = 0;
 SIROTTO.conns = [];
+SIROTTO.DECKS = [1, 2];
+SIROTTO.RPM = 100 / 3;
+SIROTTO.PLATTER_MS = 20;          // needle redraw: 50 times a second
+SIROTTO.platterTimer = 0;
+SIROTTO.turn = {};
 
 SIROTTO.start = function(id) {
     SIROTTO.id = id;
@@ -37,6 +46,7 @@ SIROTTO.start = function(id) {
 
 SIROTTO.stop = function() {
     if (SIROTTO.timer) { engine.stopTimer(SIROTTO.timer); SIROTTO.timer = 0; }
+    if (SIROTTO.platterTimer) { engine.stopTimer(SIROTTO.platterTimer); SIROTTO.platterTimer = 0; }
     if (SIROTTO.active) {
         SIROTTO.conns.forEach(function(c) { c.disconnect(); });
         SIROTTO.conns = [];
@@ -73,7 +83,35 @@ SIROTTO.connect = function() {
         });
         SIROTTO.applyBeats(u);
     });
+    SIROTTO.DECKS.forEach(function(n) {
+        SIROTTO.makeConnection("[Channel" + n + "]", "visual_bpm", function() { SIROTTO.showBpm(n); });
+        SIROTTO.showBpm(n);
+    });
+    SIROTTO.platterTimer = engine.beginTimer(SIROTTO.PLATTER_MS, SIROTTO.turnPlatters);
     return true;
+};
+
+// ---- platter ----
+SIROTTO.turnPlatters = function() {
+    SIROTTO.DECKS.forEach(function(n) {
+        var g = "[Channel" + n + "]", rate = engine.getValue(g, "track_samplerate");
+        // track_samples counts both stereo channels
+        var secs = rate > 0 ? engine.getValue(g, "playposition") * engine.getValue(g, "track_samples") / 2 / rate : 0;
+        var turn = secs * SIROTTO.RPM / 60;
+        turn = Math.round((turn - Math.floor(turn)) * 3600) / 3600;      // 0..1, in steps of 0.1 degree
+        if (turn === 1) { turn = 0; }
+        if (turn !== SIROTTO.turn[n]) {
+            SIROTTO.turn[n] = turn;
+            engine.setValue("[Skin]", "sirotto_d" + n + "_angle", turn);
+        }
+    });
+};
+
+SIROTTO.showBpm = function(n) {
+    var tenths = Math.round(engine.getValue("[Channel" + n + "]", "visual_bpm") * 10);
+    if (isNaN(tenths) || tenths < 0) { tenths = 0; }
+    engine.setValue("[Skin]", "sirotto_d" + n + "_bpm_int", Math.floor(tenths / 10));
+    engine.setValue("[Skin]", "sirotto_d" + n + "_bpm_dec", tenths % 10);
 };
 
 SIROTTO.makeConnection = function(group, key, fn) {

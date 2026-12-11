@@ -1,4 +1,4 @@
-# Serato-style skin for Mixxx 2.5 — v0.7
+# Serato-style skin for Mixxx 2.5 — v0.8
 
 A classic (XML) Mixxx 2.5 skin laid out like Serato DJ Pro's **Extended** view: top bar, two deck panels side by
 side (right deck mirrored), two full-width waveforms stacked, library with crates sidebar below.
@@ -27,6 +27,16 @@ Reference used: Serato's own annotated main-screen chart, "Software Overview - S
 - **Saved loops** (Vertical): the two rows are Serato's saved loops 1 and 2 (Mixxx hot cues 9 and 10, where Mixxx puts
   loops imported from Serato). Click an empty row to save the current loop (or an auto loop of the selected size),
   click a saved one to turn it on / off, right-click to clear it.
+- **Vertical is laid out to Serato's own measurements** (taken from a 1920 x 1080 Serato DJ Pro screenshot): deck
+  number box, header with the key in its Camelot colour, pad / loop tabs, 4 x 2 cue pads, saved loops, loop sizes,
+  transport, platter, ring gain knob and twin level meters, then the FX bar under the decks.
+- **Platter** (Vertical): BPM (big whole number, small decimal), pitch %, range and both times are written over the
+  red needle, as in Serato. The needle is a rotating image turned by `controllers/common/sir-otto-skin.js`
+  (33 1/3 rpm of track time, so it follows scratches). With no sir-otto controller connected it stays at the top
+  and the BPM is shown in one size.
+- **Pad tabs** (Vertical, outer edge of each deck): cue pads, or loops (In / Out / Reloop / Loop and all 8 saved loops).
+- **Header tools** (Vertical): the pencil moves the beat grid to where you are; the keys match the other deck's key.
+  "Repeat" turns track repeat on / off.
 - **Cue pads** like Serato's: a dark pad showing the cue number, with a bar in the cue's colour and a ▶ along the bottom.
 - **FX** button (top bar) opens Serato's FX bar: 2 FX units, each with CHANNEL 1 / 2 / M (deck 1, deck 2, main mix),
   3 effect slots (picker; ON and amount knob with a value arc), the unit's **beats** `‹ 2 ›` (1/16 to 32) and WET.
@@ -48,8 +58,9 @@ Recommended Mixxx settings for the Serato feel:
 Do not edit the build output by hand.
 
 ## Differences from Serato that Mixxx forces
-- The virtual deck's spinning part is OpenGL and nothing can be drawn over it: in Vertical it is a square in the middle
-  of the white disc, with the text in the white around it, so the red needle is shorter than Serato's (its square is 104 px, to leave room for Serato-size BPM and times).
+- The times show Mixxx's format (`0:07.26` and `-9:17.82`), not Serato's `00:07.2` / `09:17.8`; the pitch shows no `+`
+  at zero.
+- No FX banks, TAP or channel FX column in the FX bar; Serato's Stems tab has no Mixxx 2.5 equivalent.
 - Hot cue pads show the cue number, not its name, such as "Energy 6" (a Mixxx skin cannot show cue labels on buttons).
 - No Files / Prepare / History buttons: a skin cannot switch Mixxx's library views. Use the sidebar.
 - No beat-matching strip between the waveforms yet.
