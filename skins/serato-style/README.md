@@ -49,7 +49,7 @@ Do not edit the build output by hand.
 
 ## Differences from Serato that Mixxx forces
 - The virtual deck's spinning part is OpenGL and nothing can be drawn over it: in Vertical it is a square in the middle
-  of the white disc, with the text in the white around it, so the red needle is shorter than Serato's.
+  of the white disc, with the text in the white around it, so the red needle is shorter than Serato's (its square is 104 px, to leave room for Serato-size BPM and times).
 - Hot cue pads show the cue number, not its name, such as "Energy 6" (a Mixxx skin cannot show cue labels on buttons).
 - No Files / Prepare / History buttons: a skin cannot switch Mixxx's library views. Use the sidebar.
 - No beat-matching strip between the waveforms yet.

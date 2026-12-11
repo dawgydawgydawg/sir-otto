@@ -325,7 +325,7 @@ def tab_column():
             label("⟳", "TabOff", size="26f,58f", align="center"), spacer(policy="f,me")]
     return group(tabs, layout="vertical", obj="TabCol", policy="f,me")
 
-DISC, SQUARE = 232, 128   # platter box; the spinning (OpenGL) square inside it, clear of the text
+DISC, SQUARE = 232, 104   # the needle's square is a native GL window: text must stay in the white bands above/below it   # platter box; the spinning (OpenGL) square inside it, clear of the text
 
 def vdisc(g, n):
     # Serato's platter: white disc, black ring, BPM / pitch / times written on it. Mixxx can't draw over the
@@ -339,19 +339,19 @@ def vdisc(g, n):
     disc = group([spacer(policy="me,me"), row, spacer(policy="me,me")], layout="vertical", obj="VDisc", policy="me,me",
                  extra=f'<BackPath scalemode="STRETCH">{P}img/vdisc.svg</BackPath>')
     bpm = ("<NumberBpm>" + tag("ObjectName", "VBpm") + tag("Channel", str(n)) + tag("NumberOfDigits", "1") +
-           tag("Alignment", "center") + tag("Size", "0me,32f") + tag("SizePolicy", "me,f") + conn(f"{g},visual_bpm") + "</NumberBpm>")
+           tag("Alignment", "center") + tag("Size", "0me,42f") + tag("SizePolicy", "me,f") + conn(f"{g},visual_bpm") + "</NumberBpm>")
     pos = ("<NumberPos>" + tag("ObjectName", "VTimes") + tag("Channel", str(n)) + tag("Alignment", "center") +
-           tag("Size", "100f,36f") + tag("SizePolicy", "f,f") + "</NumberPos>")
+           tag("Size", "150f,50f") + tag("SizePolicy", "f,f") + "</NumberPos>")
     posrow = group([spacer(policy="me,f", size="1me,1f"), pos, spacer(policy="me,f", size="1me,1f")], obj="VOver", policy="me,f")
-    texts = group([spacer(policy="f,f", size="1f,14f"), bpm, spacer(policy="me,me"), posrow, spacer(policy="f,f", size="1f,20f")],
+    texts = group([spacer(policy="f,f", size="1f,19f"), bpm, spacer(policy="me,me"), posrow, spacer(policy="f,f", size="1f,17f")],
                   layout="vertical", obj="VOver", policy="me,me")
     rate = ("<NumberRate>" + tag("ObjectName", "VRate") + tag("Channel", str(n)) + tag("NumberOfDigits", "1") +
-            tag("Alignment", "center") + tag("Size", "36f,16f") + "</NumberRate>")
+            tag("Alignment", "center") + tag("Size", "48f,20f") + "</NumberRate>")
     rng = ("<RateRange>" + tag("ObjectName", "VRange") + tag("Group", g) + tag("Alignment", "center") +
-           tag("Size", "36f,16f") + conn(f"{g},rateRange") + "</RateRange>")
+           tag("Size", "48f,20f") + conn(f"{g},rateRange") + "</RateRange>")
     side = (DISC - SQUARE) // 2
-    prow = group([spacer(policy="f,f", size=f"{side - 37}f,1f"), rate, spacer(policy="me,f", size="1me,1f"), rng,
-                  spacer(policy="f,f", size=f"{side - 37}f,1f")], obj="VOver", policy="me,f")
+    prow = group([spacer(policy="f,f", size="9f,1f"), rate, spacer(policy="me,f", size="1me,1f"), rng,
+                  spacer(policy="f,f", size="9f,1f")], obj="VOver", policy="me,f")
     pitch = group([spacer(policy="me,me"), prow, spacer(policy="me,me")], layout="vertical", obj="VOver", policy="me,me")
     keylock = button("♩", f"{g},keylock", obj="DiscIcon", size="24f,24f", policy="f,f")
     slip = button("⧩", f"{g},slip_enabled", obj="DiscIcon", size="24f,24f", policy="f,f")
@@ -728,9 +728,9 @@ def qss():
 #LoopCell {{ background-color: transparent; padding: 2px; }}
 #LoopCell[highlight="1"] {{ background-color: {t['blue']}; }}
 #VDiscStack, #VOver {{ background-color: transparent; qproperty-layoutSpacing: 0; }}
-#VBpm {{ font-size: 25px; font-weight: bold; color: #000000; background-color: transparent; }}
-#VTimes {{ font-size: 14px; font-weight: bold; color: #000000; background-color: transparent; qproperty-wordWrap: true; }}
-#VRate, #VRange {{ font-size: 11px; color: #000000; background-color: transparent; }}
+#VBpm {{ font-size: 36px; font-weight: bold; color: #111111; background-color: transparent; }}
+#VTimes {{ font-size: 20px; font-weight: bold; color: #111111; qproperty-indent: 0; background-color: transparent; qproperty-wordWrap: true; }}
+#VRate, #VRange {{ font-size: 14px; font-weight: normal; color: #6b6b6b; background-color: transparent; }}
 #DiscIcon {{ background-color: transparent; border: none; font-size: 15px; color: #ffffff; }}
 #DiscIcon[displayValue="1"] {{ color: {t['bluetext']}; }}
 #GearBtn {{ background-color: transparent; border: none; font-size: 17px; color: #cfcfcf; }}
