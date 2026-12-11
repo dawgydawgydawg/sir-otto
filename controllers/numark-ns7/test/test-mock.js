@@ -214,6 +214,18 @@ const tpcErr = (NS7S.TICKS_PER_COUNT[1] / 1384.5 - 1) * 100;
 check("slow motor self-calibrates", Math.abs(tpcErr) < 0.3 && !d.following && Math.abs((pos - p13) - 2) < 0.01,
   `ticks/count off by ${tpcErr.toFixed(2)} %, following=${d.following}, 2 s of play moved ${(pos - p13).toFixed(3)} s`);
 
+// 14. instant doubles onto the PLAYING motor deck while the other deck plays: Mixxx's clone switches
+// play off and on within a few ms; the motor must keep turning and the track keep its tempo
+vals[A + "play"] = 1;
+const motorBefore = motorMsgs().length;
+NS7S.loadDeck(0, 0x0D, 0x7f, 0x91, G); run(150, 1); NS7S.loadDeck(0, 0x0D, 0x7f, 0x91, G);
+setRaw(G, "play", 0); run(6, 1); setRaw(G, "play", 1);
+const p14 = pos; run(1500, 1);
+check("instant doubles on a playing motor deck: no motor stop/start, no drift",
+  motorMsgs().length === motorBefore && !d.following && getV(G, "play") === 1 && Math.abs((pos - p14) - 1.5) < 0.005,
+  `motor msgs +${motorMsgs().length - motorBefore}, following=${d.following}, 1.5 s of play moved ${(pos - p14).toFixed(4)} s`);
+vals[A + "play"] = 0;
+
 NS7S.shutdown();
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

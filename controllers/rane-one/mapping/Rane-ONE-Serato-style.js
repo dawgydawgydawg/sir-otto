@@ -341,9 +341,15 @@ RONE.Deck.prototype.hold = function(down) {
 // spins it up, any stop brakes it. Only the Play button gives the vinyl
 // soft start (audio follows the platter); the rest start the audio at once
 // and ignore the platter while it catches up, unless a hand slows it.
+RONE.CLONE_GRACE_MS = 250;
 RONE.Deck.prototype.onPlay = function(v) {
     RONE.log(this, "play -> " + v);
     if (!this.motorOn) { return; }
+    // instant doubles onto a playing deck: ignore the clone's play off/on, the motor keeps turning
+    if (this.cloneKeepsPlaying && Date.now() - (this.cloneAt || 0) < RONE.CLONE_GRACE_MS) {
+        if (v) { this.cloneKeepsPlaying = false; }
+        return;
+    }
     if (v && this.preview) { return; }      // cue / hot cue preview: no motor
     if (!v && this.preview) { this.preview = false; return; }
     if (v) {
@@ -404,6 +410,12 @@ RONE.loadDeck = function(_ch, _ctl, value, status, group) {
         var d = RONE.deck(group);
         RONE.log(d, "instant double");
         d.loadAt = Date.now();
+        // Mixxx's clone switches play off and straight back on (a few ms). On a deck that keeps
+        // playing, that must not stop and restart the motor: the jerk made the track follow the
+        // platter for half a second and land up to ~0.15 s off the other deck.
+        var src = i === 0 ? "[Channel2]" : "[Channel1]";
+        d.cloneKeepsPlaying = engine.getValue(group, "play") > 0 && engine.getValue(src, "play") > 0;
+        d.cloneAt = Date.now();
         engine.setValue(group, "CloneFromDeck", i === 0 ? 2 : 1);
         d.jumped();
         return;
