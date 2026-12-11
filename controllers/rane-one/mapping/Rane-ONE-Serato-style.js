@@ -727,7 +727,7 @@ RONE.OUT = {
             play: 0x00, cue: 0x01, sync: 0x02, bendDown: 0x0B, bendUp: 0x0C,
             censor: 0x10, pfl: 0x1B, range: 0x2B,
             slip: 0x09, loop: 0x3F, half: 0x34, dbl: 0x35, paramL: 0x28, paramR: 0x29,
-            vu: 0x35, stopTime: 0x48,
+            vu: 0x35, stopTime: 0x48, needleLeds: 0x6E,
         };
     }),
 };
@@ -841,6 +841,9 @@ RONE.Deck.prototype.connectLeds = function() {
     led(g, "beatloop_size", function() { self.updatePads(); });
     led(g, "beatjump_size", function() { self.updatePads(); });
     led(g, "VuMeter", function(v) { midi.sendShortMsg(o.cc, o.vu, Math.round(v * 7)); });
+    // the 8 lights above the NEEDLE strip: a bar showing how far into the track you are
+    led(g, "playposition", function() { self.needleLeds(); });
+    led(g, "track_loaded", function() { self.needleLeds(); });
     [1, 2, 3, 4, 5, 6, 7, 8].forEach(function(n) {
         var hc = engine.makeConnection(g, "hotcue_" + n + "_status", function(v) {
             self.onCueStatus(n, v);
@@ -859,11 +862,26 @@ RONE.Deck.prototype.connectLeds = function() {
     RONE.ledBtn(i, o.bendUp, false);
 };
 
+// NEEDLE strip lights: CC 0x6E = how many of the 8 lights are lit, from the left (Test 4, 2026-12-11).
+// As Serato: 0 with no track (the ONE still lights the first), then 1 to 8 through the track.
+RONE.NEEDLE_LEDS = 8;
+RONE.Deck.prototype.needleLeds = function(force) {
+    var g = this.group, n = 0;
+    if (engine.getValue(g, "track_loaded")) {
+        var pos = engine.getValue(g, "playposition");
+        n = Math.max(1, Math.min(RONE.NEEDLE_LEDS, Math.floor(pos * RONE.NEEDLE_LEDS) + 1));
+    }
+    if (n === this.needleLit && !force) { return; }
+    this.needleLit = n;
+    midi.sendShortMsg(this.out.cc, this.out.needleLeds, n);
+};
+
 // re-send every light of this deck (the ONE blanks a deck's lights when its
 // source switch moves to another computer and back)
 RONE.Deck.prototype.refreshLeds = function() {
     var o = this.out, i = this.index;
     this.leds.forEach(function(c) { c.trigger(); });
+    this.needleLeds(true);
     [o.half, o.dbl, o.paramL, o.paramR].forEach(function(n) { RONE.ledPad(i, n, RONE.DIM); });
     RONE.ledBtn(i, o.bendDown, false);
     RONE.ledBtn(i, o.bendUp, false);

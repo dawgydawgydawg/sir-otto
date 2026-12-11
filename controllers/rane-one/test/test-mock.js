@@ -288,6 +288,16 @@ for (let i = 0; i < 20; i++) { setRaw("[Skin]", "sirotto_fx1_beats_up", 1); setR
 check(bt() === 32, "FX beats > at the top: stops at 32, no wrap to 1/16");
 vals[S1 + "loaded"] = 0;
 
+// 14. NEEDLE strip lights follow the track position (CC 0x6E = lights lit from the left)
+const nl = () => sent.filter(m => m[0] === 0xB0 && m[1] === 0x6E).map(m => m[2]);
+setRaw("[Channel1]", "playposition", 0); setRaw("[Channel1]", "track_loaded", 0);
+sent.length = 0;
+setRaw("[Channel1]", "track_loaded", 1);
+[0, 0.05, 0.1, 0.13, 0.5, 0.874, 0.876, 0.99, 1].forEach(p => setRaw("[Channel1]", "playposition", p));
+check(JSON.stringify(nl()) === "[1,2,5,7,8]", "NEEDLE lights: 1 at the start, 8 at the end, sent only on change (" + nl() + ")");
+sent.length = 0; setRaw("[Channel1]", "track_loaded", 0);
+check(JSON.stringify(nl()) === "[0]", "NEEDLE lights: 0 when the track is ejected (" + nl() + ")");
+
 RONE.shutdown();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

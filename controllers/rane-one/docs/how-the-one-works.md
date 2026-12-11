@@ -164,13 +164,11 @@ Pick which effects sit on FX 1–6 in Mixxx: click **FX** at the top left of the
 | Platter motor | CC 0x43 = 0x7F start, CC 0x44 = 0x7F stop (deck channel) |
 | STOP TIME echo | CC 0x48 (deck channel) |
 | Level meter | CC 0x35 (deck channel) |
+| NEEDLE strip lights: how many of the 8 lights above the strip are lit, from the left (1 = first, 4 = first four, 8 or more = all; 0 = first only). Serato sends 0 with no track, then 1 to 8 through the track, one step about every 30 s in a 4-minute track. Test 4, 2026-12-11 | CC 0x6E (deck channel) |
 
-Serato also sends CC 0x42, 0x45, 0x46, 0x47, 0x6E and a 14-bit pair 0x4A / 0x6A on the deck channels. We don't
+Serato also sends CC 0x42, 0x45, 0x46, 0x47 and a 14-bit pair 0x4A / 0x6A on the deck channels. We don't
 know what they do yet, so the mapping doesn't send them.
 
-* **0x6E** is probably the NEEDLE strip's position light: in a Serato recording it counts up by one about every
-  30 seconds while a track plays, and with nothing sent the leftmost light over each strip stays lit. Being
-  checked with test 4 (a helper lights it with 0, 1, 4, 16, 64, 127 and you say which light comes on).
 * **0x4A / 0x6A** runs through its whole range several times a second while a deck plays: it looks like a platter
   angle, not a track position.
 
@@ -192,9 +190,10 @@ know what they do yet, so the mapping doesn't send them.
 | Pitch fader direction | Open |
 | Order of the pad mode buttons; what SHIFT does to the deck buttons | Open |
 | 5.3 ms audio buffer without crackle | Open |
-| NEEDLE strip: does the jump feel right; how its lights work (CC 0x6E?) | Being checked: test 4 |
+| NEEDLE strip: jump and slide | Done: test 4 (tap lands where touched, slide follows smoothly, works while playing) |
+| NEEDLE strip lights (CC 0x6E) | Done: test 4 (a bar of 8, value = lights lit) |
 | FX BEATS: encoder steps per click (`RONE.FX_BEATS_TICKS`) | Open: next test |
-| What Serato's extra outputs (CC 0x42, 0x45–0x47, 0x6E, 0x4A/0x6A) do | Open |
+| What Serato's extra outputs (CC 0x42, 0x45–0x47, 0x4A/0x6A) do | Open |
 
 Settled so far: the crossfader is CC 0x08, not 0x04 (was swapped); pad colours come back after a source switch; FX
 buttons, lights and paddles (section 3); speakers on MAIN play normally with no CUE lit (test 1); CUE MIX is Rane
