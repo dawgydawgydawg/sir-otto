@@ -50,3 +50,8 @@ When a new version changes a controller's default, a saved setup that is just th
 
 Adding a controller: one line in the `CONTROLLERS` table at the top of `sir-otto-mixxx`, plus an optional
 default in `defaults/`.
+
+## Library text size
+The first time it starts Mixxx, the launcher sets the library font to Serato's size (about 17 px text, 30 px rows):
+Mixxx starts with the small system font. After that it keeps whatever is saved in Preferences → Library.
+The skin's `A−` / `A+` change the size until Mixxx closes; to keep a size, set it in Preferences → Library.

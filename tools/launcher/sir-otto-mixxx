@@ -93,7 +93,27 @@ prefs_gear_watch() {
     done
 }
 
+# Library text the size of Serato's (about 17 px text, 30 px rows), the first time only: Mixxx starts with the small
+# system font. Once a library font is saved (Preferences > Library), that one is kept. Mixxx must not be running.
+LIBRARY_FONT="Liberation Sans,13,-1,5,50,0,0,0,0,0"
+LIBRARY_ROW=30
+library_defaults() {
+    local cfg="$MIXXX_DIR/mixxx.cfg" tmp
+    [ -f "$cfg" ] || return 0
+    awk '/^\[/ {sec = $0} sec == "[Library]" && /^Font / {found = 1} END {exit !found}' "$cfg" && return 0
+    tmp=$(mktemp "$cfg.XXXXXX") || return 0
+    awk -v font="$LIBRARY_FONT" -v row="$LIBRARY_ROW" '
+        function add() { print "Font " font; print "RowHeight " row; done = 1 }
+        /^\[/ { sec = $0; print; if (sec == "[Library]" && !done) add(); next }
+        sec == "[Library]" && /^RowHeight / { next }
+        { print }
+        END { if (!done) { print ""; print "[Library]"; add() } }' "$cfg" > "$tmp" && cat "$tmp" > "$cfg"
+    rm -f "$tmp"
+    log "library text set to Serato's size (change it in Preferences > Library)"
+}
+
 run_mixxx() {   # like Mixxx's own menu entry: pause the desktop sound server while Mixxx runs
+    library_defaults
     prefs_gear_watch & local watcher=$!
     run_mixxx_now "$@"; local rc=$?
     pkill -P "$watcher" 2>/dev/null; kill "$watcher" 2>/dev/null
