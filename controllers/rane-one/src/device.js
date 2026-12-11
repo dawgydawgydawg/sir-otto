@@ -375,15 +375,21 @@ RONE.filter = function(_ch, _ctl, value, _status, group) {
     engine.setParameter("[QuickEffectRack1_" + group + "]", "super1", RONE.knob(value));
 };
 
-// Mixxx's headphone output (USB 3-4): the cued decks; with no CUE button lit, the
-// main mix, so scratching in headphones goes through the crossfader like on a Rane mixer
+// Mixxx's headphone output (USB 3-4)
 RONE.updateHeadMix = function() {
-    var cued = engine.getValue("[Channel1]", "pfl") > 0 || engine.getValue("[Channel2]", "pfl") > 0;
-    engine.setValue("[Master]", "headMix", cued ? -1 : 1);
+    // Rane mixer style (owner's choice): the headphone cue (outputs 3-4) carries
+    // only the channels with CUE lit, silence if none; the ONE's CUE MIX knob
+    // blends it with the main mix (outputs 1-2)
+    engine.setValue("[Master]", "headMix", -1);
+    if (RONE.DEBUG) {
+        console.warn("RONE headphones pfl1=" + engine.getValue("[Channel1]", "pfl") +
+            " pfl2=" + engine.getValue("[Channel2]", "pfl") + " headMix=" + engine.getValue("[Master]", "headMix"));
+    }
 };
 
 // headphone CUE buttons: Mixxx's headphone cue (sent to outputs 3-4)
 RONE.pflButton = function(_ch, _ctl, value, status, group) {
+    if (RONE.DEBUG) { console.warn("RONE headphone CUE " + group + " in: status 0x" + status.toString(16) + " value " + value); }
     if (RONE.pressed(value, status)) { script.toggleControl(group, "pfl"); }
 };
 // SPLIT CUE: cue on the left ear, main on the right

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sir-otto test bench</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#111; --panel:#1b1b1b; --line:#333; --txt:#eee; --dim:#888; --hi:#ffb020; --on:#36d17a; --blue:#3fa9ff; --red:#ff5a5a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 system-ui, sans-serif; }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:18px; margin:0; }
+  header .st { color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 420px; gap:12px; padding:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .card h2 { font-size:15px; margin:0 0 8px; color:var(--dim); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  svg { width:100%; height:auto; display:block; }
+  .lbl { fill:#bbb; font-size:11px; text-anchor:middle; font-family:system-ui,sans-serif; }
+  .lbl.big { font-size:13px; fill:#ddd; }
+  .sec { fill:#666; font-size:12px; text-anchor:middle; letter-spacing:.1em; }
+  .ctl { fill:#2a2a2a; stroke:#555; stroke-width:1.5; }
+  .ctl.hw { stroke-dasharray:4 3; }
+  .ctl.lit { fill:var(--on); }
+  .ctl.flash { stroke:var(--blue); stroke-width:3; }
+  .ctl.ask { stroke:var(--hi); stroke-width:4; }
+  .ptr { stroke:#eee; stroke-width:3; stroke-linecap:round; }
+  .cap { fill:#ddd; }
+  .val { fill:var(--blue); font-size:11px; text-anchor:middle; font-family:ui-monospace,monospace; }
+  .steps { display:flex; flex-direction:column; gap:10px; }
+  .step { border:1px solid var(--line); border-radius:8px; padding:10px; cursor:pointer; }
+  .step.cur { border-color:var(--hi); }
+  .step.done { opacity:.75; }
+  .step .n { color:var(--hi); font-weight:700; margin-right:6px; }
+  .step .txt { white-space:pre-line; }
+  .opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .opts button { background:#2a2a2a; color:var(--txt); border:1px solid #555; border-radius:6px; padding:7px 10px; font-size:14px; cursor:pointer; }
+  .opts button.sel { background:var(--on); color:#000; border-color:var(--on); font-weight:600; }
+  .note { width:100%; margin-top:6px; background:#0d0d0d; color:var(--txt); border:1px solid #444; border-radius:6px; padding:6px; font:14px system-ui; }
+  .saved { color:var(--on); font-size:12px; margin-left:6px; }
+  #log { font:12px/1.35 ui-monospace,monospace; height:260px; overflow:auto; background:#0b0b0b; border-radius:6px; padding:6px; }
+  #log .midi { color:#9cf; } #log .mixxx { color:#fc6; } #log .unk { color:var(--red); } #log .bench { color:var(--dim); } #log .answer { color:var(--on); }
+  .legend { color:var(--dim); font-size:12px; margin-top:6px; }
+  .legend b { color:var(--txt); font-weight:600; }
+  .intro { color:#ccc; margin:0 0 10px; white-space:pre-line; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>sir-otto test bench</h1><span class="st" id="conn">connecting…</span></header>
+<main>
+  <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+    <div class="card">
+      <h2>The Rane ONE, seen from above</h2>
+      <svg id="board" viewBox="0 0 1500 830"></svg>
+      <div class="legend"><b>Orange outline</b> = what the current question is about. <b>Blue outline</b> = the ONE just sent
+        a message for it. <b>Green</b> = lit / pressed. Dashed = no message seen from it yet (may be hardware only).
+        Numbers = the position the ONE reports (0–127).</div>
+    </div>
+    <div class="card">
+      <h2>Where the sound goes, live</h2>
+      <svg id="flow" viewBox="0 0 1000 250"></svg>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+    <div class="card">
+      <h2 id="qtitle">Test</h2>
+      <p class="intro" id="qintro"></p>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div class="card">
+      <h2>What the ONE sends / what Mixxx did</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+// ---------- layout of the ONE (top view; from Rane's / VirtualDJ's layout pictures) ----------
+const NS = "http://www.w3.org/2000/svg";
+const C = [];   // controls: {id, type, x, y, ...}
+function deck(n, ox) {
+  const d = "d" + n;
+  C.push({id: d + "scroll", type: "knob", x: ox + 45, y: 45, r: 20, label: "SCROLL/LOAD"});
+  C.push({id: d + "back", type: "btn", x: ox + 45, y: 100, w: 50, h: 20, label: "BACK"});
+  C.push({id: d + "needle", type: "strip", x: ox + 300, y: 30, w: 230, h: 16, label: "NEEDLE"});
+  C.push({id: d + "stoptime", type: "knob", x: ox + 505, y: 95, r: 16, label: "STOP TIME"});
+  C.push({id: d + "slip", type: "btn", x: ox + 505, y: 150, w: 44, h: 26, label: "SLIP"});
+  C.push({id: d + "censor", type: "btn", x: ox + 505, y: 200, w: 44, h: 26, label: "CENSOR"});
+  C.push({id: d + "platter", type: "platter", x: ox + 255, y: 270, r: 185, label: "PLATTER " + n});
+  C.push({id: d + "pitch", type: "vfader", x: ox + 510, y: 270, h: 230, label: "PITCH"});
+  C.push({id: d + "range", type: "btn", x: ox + 440, y: 440, w: 44, h: 24, label: "RANGE"});
+  C.push({id: d + "shift", type: "btn", x: ox + 45, y: 455, w: 50, h: 24, label: "SHIFT"});
+  C.push({id: d + "cue", type: "btn", x: ox + 40, y: 505, w: 40, h: 22, label: "CUE"});
+  C.push({id: d + "sync", type: "btn", x: ox + 95, y: 505, w: 40, h: 22, label: "SYNC"});
+  C.push({id: d + "play", type: "btn", x: ox + 65, y: 580, w: 90, h: 70, label: "PLAY"});
+  ["HOT CUE", "SAVED LOOP", "ROLL", "SAMPLER", "SLICER"].forEach((l, k) =>
+    C.push({id: d + "mode" + k, type: "btn", x: ox + 165 + k * 50, y: 505, w: 42, h: 18, label: l, small: true}));
+  C.push({id: d + "parL", type: "btn", x: ox + 435, y: 505, w: 34, h: 18, label: "‹ PARAM"});
+  C.push({id: d + "parR", type: "btn", x: ox + 480, y: 505, w: 34, h: 18, label: "PARAM ›"});
+  for (let p = 0; p < 8; p++)
+    C.push({id: d + "pad" + p, type: "pad", x: ox + 165 + (p % 4) * 62, y: 560 + Math.floor(p / 4) * 62, w: 54, h: 54, label: "" + (p + 1)});
+  C.push({id: d + "loop", type: "btn", x: ox + 455, y: 560, w: 80, h: 24, label: "LOOP ON/OFF"});
+  C.push({id: d + "half", type: "btn", x: ox + 432, y: 605, w: 36, h: 22, label: "x1/2"});
+  C.push({id: d + "double", type: "btn", x: ox + 478, y: 605, w: 36, h: 22, label: "x2"});
+  C.push({id: d + "bendm", type: "btn", x: ox + 470, y: 655, w: 30, h: 20, label: "BEND −"});
+  C.push({id: d + "bendp", type: "btn", x: ox + 515, y: 655, w: 30, h: 20, label: "BEND +"});
+}
+deck(1, 0); deck(2, 940);
+const M = 570;  // mixer
+C.push({id: "src1", type: "switch", x: M + 120, y: 25, label: "SOURCE 1  A·LINE·B"});
+C.push({id: "src2", type: "switch", x: M + 240, y: 25, label: "SOURCE 2  A·LINE·B"});
+[["level", "LEVEL", 75], ["high", "HIGH", 140], ["mid", "MID", 205], ["low", "LOW", 270], ["filter", "FILTER", 335]].forEach(([k, l, y]) => {
+  C.push({id: "c1" + k, type: "knob", x: M + 40, y: y, r: 20, label: l});
+  C.push({id: "c2" + k, type: "knob", x: M + 320, y: y, r: 20, label: l});
+});
+C.push({id: "main", type: "knob", x: M + 180, y: 85, r: 20, label: "MAIN"});
+C.push({id: "booth", type: "knob", x: M + 180, y: 155, r: 20, label: "BOOTH"});
+C.push({id: "depth", type: "knob", x: M + 120, y: 225, r: 16, label: "FX DEPTH"});
+C.push({id: "tap", type: "btn", x: M + 180, y: 218, w: 36, h: 18, label: "TAP"});
+C.push({id: "beats", type: "knob", x: M + 240, y: 225, r: 16, label: "BEATS"});
+for (let k = 0; k < 6; k++)
+  C.push({id: "fx" + k, type: "btn", x: M + 120 + (k % 3) * 60, y: 280 + Math.floor(k / 3) * 36, w: 44, h: 22, label: "FX" + (k + 1)});
+C.push({id: "paddle1", type: "paddle", x: M + 120, y: 395, label: "FX PADDLE 1"});
+C.push({id: "paddle2", type: "paddle", x: M + 240, y: 395, label: "FX PADDLE 2"});
+C.push({id: "pfl1", type: "btn", x: M + 150, y: 470, w: 40, h: 22, label: "CUE 1"});
+C.push({id: "pfl2", type: "btn", x: M + 210, y: 470, w: 40, h: 22, label: "CUE 2"});
+C.push({id: "fader1", type: "vfader", x: M + 60, y: 545, h: 170, label: "FADER 1"});
+C.push({id: "fader2", type: "vfader", x: M + 300, y: 545, h: 170, label: "FADER 2"});
+C.push({id: "xfader", type: "hfader", x: M + 180, y: 655, w: 170, label: "CROSSFADER"});
+// front edge (facing you), left to right
+const F = [["mic1on", "switch", "MIC 1 ON"], ["mic1lvl", "knob", "MIC 1 LEVEL"], ["mic1eq", "knob", "MIC 1 EQ"],
+  ["mic2on", "switch", "MIC 2 / AUX"], ["mic2lvl", "knob", "MIC 2 LEVEL"], ["mic2eq", "knob", "MIC 2 EQ"],
+  ["frev1", "switch", "CH1 FADER REV"], ["fcontour", "knob", "FADER CONTOUR"], ["frev2", "switch", "CH2 FADER REV"],
+  ["xcontour", "knob", "XF CONTOUR"], ["xrev", "switch", "XF REVERSE"],
+  ["cuemix", "knob", "CUE MIX"], ["split", "switch", "SPLIT CUE"], ["cuelevel", "knob", "CUE LEVEL"], ["phones", "jack", "PHONES"]];
+F.forEach(([id, type, label], k) => C.push({id, type, x: 70 + k * 97, y: 780, r: 16, label, front: true}));
+
+// MIDI -> control (aseqdump channels count from 0)
+const MAP = {};
+function n(ch, num, id) { MAP["n" + ch + ":" + num] = id; }
+function c(ch, num, id) { MAP["c" + ch + ":" + num] = id; }
+[0, 1].forEach(i => {
+  const d = "d" + (i + 1);
+  n(i, 0x00, d + "play"); n(i, 0x01, d + "cue"); n(i, 0x02, d + "sync"); n(i, 0x06, d + "back"); n(i, 0x07, d + "scroll");
+  n(i, 0x0B, d + "bendm"); n(i, 0x0C, d + "bendp"); n(i, 0x10, d + "censor"); n(i, 0x1B, "pfl" + (i + 1)); n(i, 0x2B, d + "range");
+  [0x00, 0x0D, 0x07, 0x0B, 0x0C].forEach((nn, k) => n(4 + i, nn, d + "mode" + k));
+  n(4 + i, 0x09, d + "slip"); n(4 + i, 0x3F, d + "loop"); n(4 + i, 0x34, d + "half"); n(4 + i, 0x35, d + "double");
+  n(4 + i, 0x28, d + "parL"); n(4 + i, 0x29, d + "parR"); n(4 + i, 0x2A, d + "parL"); n(4 + i, 0x2B, d + "parR");
+  for (let p = 0; p < 8; p++) { n(4 + i, 0x14 + p, d + "pad" + p); n(4 + i, 0x1C + p, d + "pad" + p); }
+  c(i, 0x00, d + "scroll"); c(i, 0x06, d + "platter"); c(i, 0x09, d + "pitch"); c(i, 0x48, d + "stoptime");
+  const ch = "c" + (i + 1);
+  c(i, 0x16, ch + "level"); c(i, 0x17, ch + "high"); c(i, 0x18, ch + "mid"); c(i, 0x19, ch + "low"); c(i, 0x1A, ch + "filter");
+  c(i, 0x1C, "fader" + (i + 1));
+  n(8 + i, 0x10, "paddle" + (i + 1));
+});
+[0, 1, 2].forEach(k => n(8, k, "fx" + k)); [3, 4, 5].forEach(k => n(9, k, "fx" + k));
+n(15, 0x32, "d1shift");
+c(15, 0x08, "xfader"); c(15, 0x04, "depth"); c(15, 0x1D, "fcontour"); c(15, 0x1E, "xcontour"); c(15, 0x2D, "split");
+c(15, 0x48, "frev1"); c(15, 0x49, "frev2"); c(15, 0x4A, "xrev");
+const RELATIVE = new Set(["d1scroll", "d2scroll", "d1platter", "d2platter"]);
+
+// ---------- drawing ----------
+const board = document.getElementById("board");
+const el = {}, seen = new Set();
+function mk(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || board).appendChild(e);
+  return e;
+}
+function text(x, y, s, cls, parent) { const t = mk("text", {x, y, class: cls || "lbl"}, parent); t.textContent = s; return t; }
+mk("rect", {x: 2, y: 2, width: 556, height: 700, rx: 14, fill: "#161616", stroke: "#2c2c2c"});
+mk("rect", {x: 942, y: 2, width: 556, height: 700, rx: 14, fill: "#161616", stroke: "#2c2c2c"});
+mk("rect", {x: M, y: 2, width: 360, height: 700, rx: 14, fill: "#141414", stroke: "#2c2c2c"});
+mk("rect", {x: 2, y: 735, width: 1496, height: 92, rx: 10, fill: "#151515", stroke: "#2c2c2c"});
+text(280, 722, "DECK 1 (LEFT)", "sec"); text(1220, 722, "DECK 2 (RIGHT)", "sec"); text(M + 180, 722, "MIXER", "sec");
+text(750, 752, "FRONT EDGE (the side facing you)", "sec");
+for (const k of C) {
+  const g = mk("g", {id: "g_" + k.id});
+  const o = {g, k};
+  if (k.type === "knob") {
+    o.body = mk("circle", {cx: k.x, cy: k.y, r: k.r, class: "ctl hw"}, g);
+    o.ptr = mk("line", {x1: k.x, y1: k.y, x2: k.x, y2: k.y - k.r + 4, class: "ptr"}, g);
+    text(k.x, k.y + k.r + 13, k.label, "lbl", g);
+    o.val = text(k.x + k.r + 14, k.y + 4, "", "val", g);
+  } else if (k.type === "btn" || k.type === "pad") {
+    o.body = mk("rect", {x: k.x - k.w / 2, y: k.y - k.h / 2, width: k.w, height: k.h, rx: 4, class: "ctl hw"}, g);
+    if (k.type === "pad") text(k.x, k.y + 4, k.label, "lbl", g);
+    else text(k.x, k.y - k.h / 2 - 4, k.label, k.small ? "lbl" : "lbl", g);
+  } else if (k.type === "vfader") {
+    o.body = mk("rect", {x: k.x - 4, y: k.y - k.h / 2, width: 8, height: k.h, rx: 3, class: "ctl hw"}, g);
+    o.cap = mk("rect", {x: k.x - 16, y: k.y - 8, width: 32, height: 16, rx: 3, class: "cap"}, g);
+    text(k.x, k.y + k.h / 2 + 15, k.label, "lbl", g);
+    o.val = text(k.x + 30, k.y + 4, "", "val", g);
+  } else if (k.type === "hfader") {
+    o.body = mk("rect", {x: k.x - k.w / 2, y: k.y - 4, width: k.w, height: 8, rx: 3, class: "ctl hw"}, g);
+    o.cap = mk("rect", {x: k.x - 8, y: k.y - 16, width: 16, height: 32, rx: 3, class: "cap"}, g);
+    text(k.x, k.y + 32, k.label, "lbl", g);
+    o.val = text(k.x, k.y - 22, "", "val", g);
+  } else if (k.type === "switch") {
+    o.body = mk("rect", {x: k.x - 22, y: k.y - 9, width: 44, height: 18, rx: 9, class: "ctl hw"}, g);
+    o.cap = mk("circle", {cx: k.x, cy: k.y, r: 7, class: "cap"}, g);
+    text(k.x, k.y + (k.front ? 30 : 24), k.label, "lbl", g);
+    o.val = text(k.x + 34, k.y + 4, "", "val", g);
+  } else if (k.type === "paddle") {
+    o.body = mk("rect", {x: k.x - 38, y: k.y - 28, width: 76, height: 56, rx: 6, class: "ctl hw"}, g);
+    o.cap = mk("rect", {x: k.x - 30, y: k.y - 6, width: 60, height: 12, rx: 3, class: "cap"}, g);
+    text(k.x - 22, k.y - 32, "LOCK", "lbl", g); text(k.x + 22, k.y - 32, "", "lbl", g);
+    text(k.x, k.y + 42, k.label, "lbl", g);
+  } else if (k.type === "platter") {
+    o.body = mk("circle", {cx: k.x, cy: k.y, r: k.r, class: "ctl hw"}, g);
+    mk("circle", {cx: k.x, cy: k.y, r: 12, fill: "#444"}, g);
+    o.ptr = mk("line", {x1: k.x, y1: k.y, x2: k.x, y2: k.y - k.r + 10, class: "ptr"}, g);
+    text(k.x, k.y + 50, k.label, "lbl big", g);
+    o.val = text(k.x, k.y + 70, "", "val", g);
+  } else if (k.type === "strip") {
+    o.body = mk("rect", {x: k.x - k.w / 2, y: k.y - k.h / 2, width: k.w, height: k.h, rx: 3, class: "ctl hw"}, g);
+    text(k.x, k.y + 22, k.label, "lbl", g);
+  } else if (k.type === "jack") {
+    o.body = mk("circle", {cx: k.x, cy: k.y, r: 10, class: "ctl hw"}, g);
+    text(k.x, k.y + 30, k.label, "lbl", g);
+  }
+  if (k.front && k.type === "knob") { /* label already below */ }
+  el[k.id] = o;
+}
+let platterAngle = {d1platter: 0, d2platter: 0};
+function show(id, v, on) {
+  const o = el[id]; if (!o) return;
+  const k = o.k;
+  if (!seen.has(id)) { seen.add(id); o.body.classList.remove("hw"); }
+  o.body.classList.add("flash");
+  clearTimeout(o.ft); o.ft = setTimeout(() => o.body.classList.remove("flash"), 400);
+  if (k.type === "knob" && !RELATIVE.has(id)) {
+    const a = (-135 + 270 * v / 127) * Math.PI / 180;
+    o.ptr.setAttribute("x2", k.x + Math.sin(a) * (k.r - 4)); o.ptr.setAttribute("y2", k.y - Math.cos(a) * (k.r - 4));
+    o.val.textContent = v;
+  } else if (k.type === "knob") { o.val.textContent = v === 64 ? "" : (v > 64 ? "+" : "−"); }
+  else if (k.type === "vfader") {
+    const f = id.indexOf("pitch") >= 0 ? v / 127 : 1 - v / 127;
+    o.cap.setAttribute("y", k.y - k.h / 2 + f * k.h - 8); o.val.textContent = v;
+  } else if (k.type === "hfader") { o.cap.setAttribute("x", k.x - k.w / 2 + (v / 127) * k.w - 8); o.val.textContent = v; }
+  else if (k.type === "switch") { o.cap.setAttribute("cx", k.x + (v > 63 ? 14 : (v > 0 ? 7 : -14))); o.val.textContent = v; }
+  else if (k.type === "platter") {
+    platterAngle[id] = (platterAngle[id] + 25) % 360;
+    const a = platterAngle[id] * Math.PI / 180;
+    o.ptr.setAttribute("x2", k.x + Math.sin(a) * (k.r - 10)); o.ptr.setAttribute("y2", k.y - Math.cos(a) * (k.r - 10));
+    o.val.textContent = "turning";
+  } else if (k.type === "btn" || k.type === "pad") { o.body.classList.toggle("lit", !!on); }
+  else if (k.type === "paddle") { o.cap.setAttribute("y", on ? k.y - 22 : k.y - 6); o.body.classList.toggle("lit", !!on); }
+}
+function ask(ids) {
+  document.querySelectorAll(".ask").forEach(e => e.classList.remove("ask"));
+  (ids || []).forEach(id => el[id] && el[id].body.classList.add("ask"));
+}
+
+// ---------- sound path ----------
+const flow = document.getElementById("flow");
+const FL = {};
+function fbox(id, x, y, w, h, title, sub) {
+  const g = mk("g", {}, flow);
+  FL[id] = mk("rect", {x, y, width: w, height: h, rx: 8, fill: "#222", stroke: "#555", "stroke-width": 2}, g);
+  text(x + w / 2, y + 20, title, "lbl big", g);
+  if (sub !== undefined) FL[id + "_t"] = text(x + w / 2, y + 38, sub, "lbl", g);
+}
+function arrow(x1, y1, x2, y2, label) {
+  mk("line", {x1, y1, x2, y2, stroke: "#777", "stroke-width": 2, "marker-end": "url(#ah)"}, flow);
+  if (label) text((x1 + x2) / 2, (y1 + y2) / 2 - 6, label, "lbl", flow);
+}
+mk("defs", {}, flow).innerHTML = '<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker>';
+text(160, 16, "IN MIXXX (the laptop)", "sec", flow); text(760, 16, "IN THE ONE (hardware)", "sec", flow);
+fbox("deck1", 10, 30, 130, 50, "Deck 1", "");
+fbox("deck2", 10, 150, 130, 50, "Deck 2", "");
+fbox("mix", 190, 30, 170, 70, "Main mix", "faders + crossfader");
+fbox("cue", 190, 150, 170, 70, "Headphone cue", "");
+fbox("mainout", 600, 30, 190, 60, "MAIN / BOOTH out", "speakers");
+fbox("blend", 600, 150, 190, 60, "CUE MIX knob", "left = cue · right = main");
+fbox("phones", 840, 150, 140, 60, "Headphones", "CUE LEVEL");
+arrow(140, 55, 190, 60); arrow(140, 175, 190, 70);
+arrow(140, 60, 190, 170, ""); arrow(140, 175, 190, 185);
+arrow(360, 60, 600, 60, "USB outputs 1-2");
+arrow(360, 185, 600, 180, "USB outputs 3-4");
+arrow(420, 62, 600, 165, ""); arrow(790, 180, 840, 180);
+const fstate = {pfl1: null, pfl2: null, headMix: null};
+function flowUpdate() {
+  const cued = [fstate.pfl1 ? "Deck 1" : "", fstate.pfl2 ? "Deck 2" : ""].filter(x => x).join(" + ");
+  FL.cue_t.textContent = fstate.pfl1 === null ? "(waiting for Mixxx)" : (cued ? "carries: " + cued : "carries: nothing cued") +
+    (fstate.headMix !== null ? "  [headMix " + fstate.headMix + "]" : "");
+  FL.deck1_t.textContent = fstate.pfl1 ? "CUE lit" : ""; FL.deck2_t.textContent = fstate.pfl2 ? "CUE lit" : "";
+  FL.deck1.setAttribute("stroke", fstate.pfl1 ? "#36d17a" : "#555"); FL.deck2.setAttribute("stroke", fstate.pfl2 ? "#36d17a" : "#555");
+}
+
+// ---------- questions ----------
+let STATE = {questions: {steps: []}, answers: {}}, cur = null;
+function renderSteps() {
+  const q = STATE.questions;
+  document.getElementById("qtitle").textContent = q.title || "Test";
+  document.getElementById("qintro").textContent = q.intro || "";
+  const box = document.getElementById("steps"); box.innerHTML = "";
+  q.steps.forEach((s, i) => {
+    const a = STATE.answers[s.id] || {};
+    const d = document.createElement("div");
+    d.className = "step" + (s.id === cur ? " cur" : "") + (a.choice || a.note ? " done" : "");
+    d.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="txt"></span><span class="saved"></span><div class="opts"></div>';
+    d.querySelector(".txt").textContent = s.text;
+    d.querySelector(".saved").textContent = a.t ? "saved " + a.t : "";
+    const opts = d.querySelector(".opts");
+    (s.options || []).forEach(o => {
+      const b = document.createElement("button"); b.textContent = o; if (a.choice === o) b.className = "sel";
+      b.onclick = ev => { ev.stopPropagation(); save(s.id, {choice: o}); };
+      opts.appendChild(b);
+    });
+    const t = document.createElement("input"); t.className = "note"; t.placeholder = "anything else? (type, then Enter)"; t.value = a.note || "";
+    t.onclick = ev => ev.stopPropagation();
+    t.onkeydown = ev => { if (ev.key === "Enter") save(s.id, {note: t.value}); };
+    t.onblur = () => { if (t.value !== (a.note || "")) save(s.id, {note: t.value}); };
+    d.appendChild(t);
+    d.onclick = () => { cur = s.id; ask(s.highlight); renderSteps(); };
+    box.appendChild(d);
+  });
+}
+function save(step, body) {
+  body.step = step;
+  fetch("/answer", {method: "POST", body: JSON.stringify(body)}).then(r => r.json()).then(e => {
+    STATE.answers[step] = e;
+    const steps = STATE.questions.steps, i = steps.findIndex(s => s.id === step);
+    if (body.choice && i >= 0 && i + 1 < steps.length) { cur = steps[i + 1].id; ask(steps[i + 1].highlight); }
+    renderSteps();
+  });
+}
+function load() {
+  fetch("/state").then(r => r.json()).then(s => {
+    const changed = JSON.stringify(s.questions) !== JSON.stringify(STATE.questions);
+    STATE = s;
+    if (changed) {
+      const first = s.questions.steps.find(x => !(s.answers[x.id] || {}).choice) || s.questions.steps[0];
+      cur = first ? first.id : null; ask(first ? first.highlight : []);
+    }
+    renderSteps();
+  });
+}
+load(); setInterval(() => { if (!document.activeElement || document.activeElement.tagName !== "INPUT") load(); }, 4000);
+
+// ---------- live events ----------
+const logEl = document.getElementById("log");
+function logLine(cls, s) {
+  const d = document.createElement("div"); d.className = cls; d.textContent = s;
+  logEl.appendChild(d); while (logEl.childNodes.length > 300) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+const hex = v => "0x" + v.toString(16).toUpperCase().padStart(2, "0");
+const label = id => (el[id] ? el[id].k.label : id);
+const es = new EventSource("/events");
+es.onopen = () => { document.getElementById("conn").textContent = "live"; };
+es.onerror = () => { document.getElementById("conn").textContent = "reconnecting…"; };
+es.onmessage = m => {
+  const e = JSON.parse(m.data), tm = new Date(e.t * 1000).toTimeString().slice(0, 8);
+  if (e.src === "midi") {
+    if (e.kind === "sysex") { logLine("midi", tm + "  sysex " + e.raw); return; }
+    const key = (e.kind === "cc" ? "c" : "n") + e.ch + ":" + e.num, id = MAP[key];
+    const what = (e.kind === "cc" ? "CC " : "note ") + hex(e.num) + " ch" + (e.ch + 1) + " = " + e.val;
+    if (id) {
+      show(id, e.val, e.on);
+      if (!(id.endsWith("platter"))) logLine("midi", tm + "  " + label(id) + (id.startsWith("d2") ? " (deck 2)" : id.startsWith("d1") ? " (deck 1)" : "") + "  ·  " + what);
+    } else logLine("unk", tm + "  NOT IN THE MAP  ·  " + what);
+  } else if (e.src === "mixxx") {
+    logLine("mixxx", tm + "  Mixxx: " + e.text);
+    const h = /headphones pfl1=(\d) pfl2=(\d) headMix=(-?[\d.]+)/.exec(e.text);
+    if (h) { fstate.pfl1 = h[1] === "1"; fstate.pfl2 = h[2] === "1"; fstate.headMix = h[3]; flowUpdate(); }
+  } else if (e.src === "answer") logLine("answer", tm + "  answer saved: step " + e.step + "  " + (e.choice || "") + " " + (e.note || ""));
+  else logLine("bench", tm + "  " + e.text);
+};
+flowUpdate();
+</script>
+</body>
+</html>
