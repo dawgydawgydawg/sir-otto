@@ -16,7 +16,7 @@ Reference used: Serato's own annotated main-screen chart, "Software Overview - S
 - **EXTENDED**: deck panels on top, long stacked waveforms across the full width.
 - **HORIZONTAL**: big virtual decks on the left and right, horizontal waveforms in the middle, pads below.
 - **LIBRARY**: one slim strip per deck (title, BPM, time, key, sync, play, overview); everything else is library.
-`A−` / `A+` above the track list change the library text size.
+`A−` / `A+` above the track list change the text size of the track list and the crates menu (so does Preferences → Library → Library font).
 
 ![Vertical mode](../../docs/screenshots/vertical.png)
 
