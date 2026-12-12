@@ -553,7 +553,14 @@ def three_d_style(fontfile, by_font=None):
         doc.add(by, "#ffffff")
     return doc.svg()
 
-STYLES = {"piece": piece_style, "wild": wild_style, "3d": three_d_style}
+def bars_style(fontfile, by_font=None):
+    """Letters built by hand from bending bars that lock together (tag_bars.py); the font is not used."""
+    import tag_bars
+    doc = Doc()
+    tag_bars.paint(doc, by=(lambda left, mid_y: by_word(by_font, left, mid_y)) if by_font else None)
+    return doc.svg()
+
+STYLES = {"piece": piece_style, "wild": wild_style, "3d": three_d_style, "bars": bars_style}
 
 if __name__ == "__main__":
     args = sys.argv[1:]

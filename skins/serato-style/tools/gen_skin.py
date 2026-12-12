@@ -755,7 +755,7 @@ def svgs():
 ART = os.path.join(HERE, "..", "art")
 LOCAL_ART = os.path.join(HERE, "..", "..", "..", "local", "art")
 TAG_SHIFT = 292
-SIGNATURE_H = 20                         # the signature is smaller than the name
+SIGNATURE_H = 28                         # the signature is smaller than the name
 
 def art_files():
     """Finished artwork, name -> path. In a local build, a file in local/art/ wins over the one in art/."""
