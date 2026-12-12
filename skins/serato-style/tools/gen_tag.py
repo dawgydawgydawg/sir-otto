@@ -106,6 +106,8 @@ def word_shape(font, text, cap, lean=0, gap=0):
     k = cap / (getattr(font["OS/2"], "sCapHeight", 0) or 0.7 * font["head"].unitsPerEm)
     parts, x = [], 0.0
     for ch in text:
+        if ch == " ":
+            x += cap * 0.38; continue
         g, adv = flatten(font, ch)
         parts.append(affinity.translate(affinity.scale(g, k, -k, origin=(0, 0)), x, 0)); x += adv * k + gap
     w = unary_union(parts)
@@ -313,8 +315,8 @@ def spike(p, ang, length, w, head=0):
         return Polygon([(b0[0] + n[0] * w / 2, b0[1] + n[1] * w / 2), tip, (b0[0] - n[0] * w / 2, b0[1] - n[1] * w / 2)])
     return arrow(b0[0], b0[1], length + w * 0.7, w * 0.55, head, head * 0.9, angle=ang)
 
-def by_word(by_font, left, mid_y, cap=62):
-    by = word_shape(TTFont(by_font), "by", cap, lean=-8, gap=2)
+def by_word(by_font, left, mid_y, cap=62, text="by"):
+    by = word_shape(TTFont(by_font), text, cap, lean=-8, gap=2)
     by = affinity.rotate(by, -9, origin=(0, 0))
     bb = by.bounds
     return affinity.translate(by, left - 12 - bb[2], mid_y - (bb[1] + bb[3]) / 2 + 2)
@@ -560,7 +562,16 @@ def bars_style(fontfile, by_font=None):
     tag_bars.paint(doc, by=(lambda left, mid_y: by_word(by_font, left, mid_y)) if by_font else None)
     return doc.svg()
 
-STYLES = {"piece": piece_style, "wild": wild_style, "3d": three_d_style, "bars": bars_style}
+def burner_style(fontfile, by_font=None, scheme="fire", flat=False):
+    """Heavy hand-built letters packed into one mass (tag_burner.py); the font is not used."""
+    import tag_burner
+    doc = Doc()
+    tag_burner.paint(doc, by=(lambda left, mid_y: by_word(by_font, left, mid_y, cap=40, text="by DJ")) if by_font else None, scheme=scheme, flat=flat)
+    return doc.svg()
+
+STYLES = {"piece": piece_style, "wild": wild_style, "3d": three_d_style, "bars": bars_style, "burner": burner_style,
+          "burner-brave": lambda f, b=None: burner_style(f, b, "brave"), "burner-plum": lambda f, b=None: burner_style(f, b, "plum"),
+          "burner-flat": lambda f, b=None: burner_style(f, None, "fire", True)}
 
 if __name__ == "__main__":
     args = sys.argv[1:]
