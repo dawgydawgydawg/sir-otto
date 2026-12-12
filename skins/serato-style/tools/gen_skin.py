@@ -622,8 +622,13 @@ def topbar():
                         extra=f'<BackPath scalemode="STRETCH_ASPECT">{P}img/{name}.svg</BackPath>')
     _, art = piece("tag-title", V_TOP - 2)
     sw, sig = piece("tag-signature", SIGNATURE_H)
-    logo = group([spacer(policy="me,f", size="1me,1f"), art, spacer(policy="me,f", size="1me,1f"),
-                  gap(max(TAG_SHIFT - sw - 8, 1), 1), sig, gap(8, 1)],
+    # Four equal springs: two left of the name, one each side of the signature. With the fixed gaps that makes the
+    # space right of the name TAG_SHIFT wider than the space left of it (name in the middle of the window), and
+    # puts the signature half way between the name and the controls at the right.
+    spring = spacer(policy="me,f", size="1me,1f")
+    g = max(TAG_SHIFT - sw, 2)
+    # (+7 / -7: the "Master" label at the right starts with that much empty space of its own)
+    logo = group([spring, spring, art, gap(g // 2 + 7, 1), spring, sig, spring, gap(g - g // 2 - 7, 1)],
                  obj="VOver", policy="me,min")
     master_lbl = label("Master", "TopLabel", size="46f,25f", align="right")
     clock = "<Time>" + tag("ObjectName", "Clock") + tag("Size", "62f,18f") + "</Time>"
@@ -750,7 +755,7 @@ def svgs():
 ART = os.path.join(HERE, "..", "art")
 LOCAL_ART = os.path.join(HERE, "..", "..", "..", "local", "art")
 TAG_SHIFT = 292
-SIGNATURE_H = 28                         # the signature is smaller than the name
+SIGNATURE_H = 20                         # the signature is smaller than the name
 
 def art_files():
     """Finished artwork, name -> path. In a local build, a file in local/art/ wins over the one in art/."""
