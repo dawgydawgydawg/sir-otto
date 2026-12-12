@@ -17,7 +17,7 @@ Where Serato shows its logo: the name **sir-otto** as a plain white wordmark ove
   `gen_tag.py signature <Slackey.ttf> art/tag-signature.svg --by <PermanentMarker.ttf>`.
   `--style wild`, `--style piece` or `--style 3d` (with the [Bangers](https://fonts.google.com/specimen/Bangers) font, OFL)
   draws the signature as a wildstyle, a piece or a 3D piece instead.
-  `--style burner` is the one the skin uses: "SouL RebeL" as one packed piece, built by hand in
+  `--style burner` is the one the skin uses: "SouL ReBeL" as one packed piece, built by hand in
   `tools/tag_burner.py` from heavy tapered bars that cross, overlap the next letter and run out into blades and
   arrows, with striped block 3D, a red second outline and a cloud; "by DJ" is the tag beside it. No font is used
   for the letters (the font argument is ignored). `--style burner-brave` and `--style burner-plum` are other
