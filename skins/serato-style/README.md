@@ -1,4 +1,4 @@
-# Serato-style skin for Mixxx 2.5 — v0.8
+# Serato-style skin for Mixxx 2.5 — v0.9
 
 A classic (XML) Mixxx 2.5 skin laid out like Serato DJ Pro's **Extended** view: top bar, two deck panels side by
 side (right deck mirrored), two full-width waveforms stacked, library with crates sidebar below.
@@ -6,6 +6,15 @@ No Serato logos or artwork are used; the look is rebuilt from scratch.
 
 Reference used: Serato's own annotated main-screen chart, "Software Overview - Serato DJ Pro 4.0"
 (https://support.serato.com/hc/en-us/articles/14173738028175-Software-Overview-Serato-DJ-Pro-4-0). Not stored here.
+
+## The "SOUL REBEL" piece
+In the top bar, where Serato shows its logo, sits a graffiti piece for DJ Soul Rebel, in the style of the New York
+subway pieces of the 1970s and 80s: leaning block letters that overlap, a yellow-to-red fade, black outline, blue
+block 3D, white and blue halo, drips, arrows, a crown and stars.
+- `art/soul-rebel.svg` is the finished artwork; the skin build copies it as it is.
+- `tools/gen_tag.py <font.ttf> art/soul-rebel.svg` draws it again (needs Python with `fonttools` and `shapely`).
+  The letter skeletons start from the [Slackey](https://fonts.google.com/specimen/Slackey) font (Apache 2.0);
+  everything else is drawn by the script.
 
 ## Display modes (top-left switch, remembered between sessions)
 - **VERTICAL** (DJ Soul Rebel's everyday mode, matched to his Serato screen): deck panels left and right, the two

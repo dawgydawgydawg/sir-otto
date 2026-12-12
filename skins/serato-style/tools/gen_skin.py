@@ -601,7 +601,12 @@ def topbar():
              "<State><Number>0</Number><Text>Q</Text></State><State><Number>1</Number><Text>Q</Text></State>" +
              conn("[Channel1],quantize", button="LeftButton") + conn("[Channel2],quantize", button="LeftButton") +
              "</PushButton>")
-    logo = label("sir-otto", "Logo", align="center", policy="me,min")
+    # where Serato shows its logo: DJ Soul Rebel's piece (art/soul-rebel.svg, drawn by tools/gen_tag.py)
+    art = group([], obj="TagArt", policy="f,f", size=f"{round((V_TOP - 2) * TAG_ASPECT)}f,{V_TOP - 2}f",
+                extra=f'<BackPath scalemode="STRETCH_ASPECT">{P}img/soul-rebel.svg</BackPath>')
+    # TAG_SHIFT evens out the wider left side of the bar, so the piece sits over the middle of the window
+    logo = group([spacer(policy="me,f", size="1me,1f"), art, spacer(policy="me,f", size="1me,1f"), gap(TAG_SHIFT, 1)],
+                 obj="VOver", policy="me,min")
     master_lbl = label("Master", "TopLabel", size="46f,25f", align="right")
     clock = "<Time>" + tag("ObjectName", "Clock") + tag("Size", "62f,18f") + "</Time>"
     cpu = ("<VuMeter>" + tag("ObjectName", "CpuMeter") + tag("Size", "62f,4f") +
@@ -723,6 +728,11 @@ def svgs():
         "cpu_back.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 4" preserveAspectRatio="none"><rect width="40" height="4" fill="#1a1a1a"/></svg>',
         "cpu_front.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 4" preserveAspectRatio="none"><rect width="40" height="4" fill="#2fbf3a"/></svg>',
     }
+
+ART = os.path.join(HERE, "..", "art")
+_vb = re.search(r'viewBox="[-0-9.]+ [-0-9.]+ ([0-9.]+) ([0-9.]+)"', open(os.path.join(ART, "soul-rebel.svg")).read(600))
+TAG_ASPECT = float(_vb.group(1)) / float(_vb.group(2))
+TAG_SHIFT = 290
 
 def icons():
     """Button icons, drawn here (no Serato artwork): name -> (width, height, body with {c} for the colour)."""
@@ -878,7 +888,7 @@ def qss():
 #VBpmInt {{ font-size: 27px; font-weight: bold; color: #0c0c0c; background-color: transparent; }}
 #VBpmDec {{ font-size: 18px; font-weight: bold; color: #0c0c0c; background-color: transparent; padding-top: 6px; margin-left: -2px; }}
 #VBpmUnit {{ font-size: 7px; font-weight: bold; color: #6a6a6a; background-color: transparent; }}
-#VNeedle, #VDisc, #RingKnob {{ background-color: transparent; }}
+#VNeedle, #VDisc, #RingKnob, #TagArt {{ background-color: transparent; }}
 #VTimes {{ font-size: 23px; font-weight: bold; color: #0c0c0c; qproperty-indent: 0; background-color: transparent; qproperty-wordWrap: true; }}
 #VRate, #VRange {{ font-size: 14px; font-weight: bold; color: #4a4a4a; background-color: transparent; }}
 #GearBtn {{ background-color: transparent; border: none; }}
@@ -971,6 +981,9 @@ def main():
             png = os.path.join(OUT, "img", name[:-4] + ".png")
             subprocess.run(["magick", "-background", "none", "-density", "384", os.path.join(OUT, "img", name), png], check=True)
             os.remove(os.path.join(OUT, "img", name))
+    for name in os.listdir(ART):          # finished artwork, copied as it is
+        if name.endswith(".svg"):
+            shutil.copy(os.path.join(ART, name), os.path.join(OUT, "img", name))
     print("wrote", os.path.normpath(OUT))
 
 if __name__ == "__main__":

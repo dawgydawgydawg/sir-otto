@@ -108,7 +108,7 @@
 #VBpmInt { font-size: 27px; font-weight: bold; color: #0c0c0c; background-color: transparent; }
 #VBpmDec { font-size: 18px; font-weight: bold; color: #0c0c0c; background-color: transparent; padding-top: 6px; margin-left: -2px; }
 #VBpmUnit { font-size: 7px; font-weight: bold; color: #6a6a6a; background-color: transparent; }
-#VNeedle, #VDisc, #RingKnob { background-color: transparent; }
+#VNeedle, #VDisc, #RingKnob, #TagArt { background-color: transparent; }
 #VTimes { font-size: 23px; font-weight: bold; color: #0c0c0c; qproperty-indent: 0; background-color: transparent; qproperty-wordWrap: true; }
 #VRate, #VRange { font-size: 14px; font-weight: bold; color: #4a4a4a; background-color: transparent; }
 #GearBtn { background-color: transparent; border: none; }
