@@ -616,15 +616,14 @@ def topbar():
     # where Serato shows its logo: the graffiti pieces (art/tag-*.svg, drawn by tools/gen_tag.py). "SIR-OTTO" over the
     # middle of the window, "by SOUL REBEL" at the right. The left side of the bar is TAG_SHIFT wider than the right
     # side, so the signature and the gap after it take up exactly that much.
-    th = V_TOP - 2
-    def piece(name):
+    def piece(name, th):
         w = round(th * tag_aspect(name))
         return w, group([], obj="TagArt", policy="f,f", size=f"{w}f,{th}f",
                         extra=f'<BackPath scalemode="STRETCH_ASPECT">{P}img/{name}.svg</BackPath>')
-    _, art = piece("tag-title")
-    sw, sig = piece("tag-signature")
-    logo = group([spacer(policy="me,f", size="1me,1f"), art, spacer(policy="me,f", size="1me,1f"), sig,
-                  gap(max(TAG_SHIFT - sw, 4), 1)],
+    _, art = piece("tag-title", V_TOP - 2)
+    sw, sig = piece("tag-signature", SIGNATURE_H)
+    logo = group([spacer(policy="me,f", size="1me,1f"), art, spacer(policy="me,f", size="1me,1f"),
+                  gap(max(TAG_SHIFT - sw - 8, 1), 1), sig, gap(8, 1)],
                  obj="VOver", policy="me,min")
     master_lbl = label("Master", "TopLabel", size="46f,25f", align="right")
     clock = "<Time>" + tag("ObjectName", "Clock") + tag("Size", "62f,18f") + "</Time>"
@@ -751,6 +750,7 @@ def svgs():
 ART = os.path.join(HERE, "..", "art")
 LOCAL_ART = os.path.join(HERE, "..", "..", "..", "local", "art")
 TAG_SHIFT = 292
+SIGNATURE_H = 28                         # the signature is smaller than the name
 
 def art_files():
     """Finished artwork, name -> path. In a local build, a file in local/art/ wins over the one in art/."""
