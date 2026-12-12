@@ -8,12 +8,13 @@ Reference used: Serato's own annotated main-screen chart, "Software Overview - S
 (https://support.serato.com/hc/en-us/articles/14173738028175-Software-Overview-Serato-DJ-Pro-4-0). Not stored here.
 
 ## The name and the signature in the top bar
-Where Serato shows its logo: the name **sir-otto** as a plain white wordmark over the middle of the window, and
+Where Serato shows its logo: the name **sir-otto** as a plain white wordmark with Sir Otto (DJ Soul Rebel's
+caricature) beside it, over the middle of the window, and
 **by DJ SouL RebeL**, small, half way between the name and the controls at the right, as a graffiti piece in the style of the New York subway pieces of the 1970s and 80s
 (leaning block letters that overlap, a yellow-to-red fade, black outline, blue block 3D, halo, drips, arrows, stars).
 - `art/tag-title.svg` and `art/tag-signature.svg` are the finished artwork; the skin build copies them as they are.
 - `tools/gen_tag.py` draws them again (needs Python with `fonttools` and `shapely`):
-  `gen_tag.py title <Poppins-ExtraBold.ttf> art/tag-title.svg` and
+  `gen_tag.py title <Poppins-ExtraBold.ttf> art/tag-title.svg --picture <the guy.png>` and
   `gen_tag.py signature <Slackey.ttf> art/tag-signature.svg --by <PermanentMarker.ttf>`.
   `--style wild`, `--style piece` or `--style 3d` (with the [Bangers](https://fonts.google.com/specimen/Bangers) font, OFL)
   draws the signature as a wildstyle, a piece or a 3D piece instead.

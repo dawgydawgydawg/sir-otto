@@ -3,15 +3,17 @@
 Rane ONE (MK1, USB `1cc5:0022`): 2 decks with 7.2" motorized platters, performance pads, FX paddles and a
 built-in mixer. Class-compliant audio (UAC2, 4 out / 6 in, 48 kHz) and USB-MIDI, so **no driver is needed on Linux**.
 
-**Status: v0.2, in testing on the hardware.** Controller testing, vinyl and turntablism: **DJ Soul Rebel**.
+**Status (12 December 2026): v0.2, the essentials for a vinyl DJ all work on the hardware.** Not finished: the
+SAMPLER and SLICER pad modes. Not tested yet: some front and rear panel controls and parts of the SCROLL/LOAD
+knob. Controller testing, vinyl and turntablism: **DJ Soul Rebel**.
 
 **[How the Rane ONE works (a map)](docs/how-the-one-works.md)**: sound routing, every control's MIDI address,
 the FX buttons' quirks, start-up, and what is still open.
 
 ## Setup
 
-1. Copy `mapping/Rane-ONE-Serato-style.js` and `mapping/Rane ONE (Serato style).midi.xml` into your Mixxx
-   controllers folder (`~/.mixxx/controllers`).
+1. Copy `mapping/Rane-ONE-Serato-style.js`, `mapping/Rane ONE (Serato style).midi.xml` and
+   `../common/sir-otto-skin.js` into your Mixxx controllers folder (`~/.mixxx/controllers`).
 2. Mixxx → Preferences → **Controllers** → *Rane ONE MIDI 1* → load **Rane ONE (Serato style)**, tick Enabled.
 3. Preferences → **Sound Hardware**:
    - Sample rate **48000 Hz**, audio buffer **10.7 ms** (try 5.3 ms for even tighter cuts, if it doesn't crackle)

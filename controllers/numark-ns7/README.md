@@ -2,7 +2,7 @@
 
 Original Numark NS7 (USB 15e4:0071), 2 decks. Linux needs the Ozzy driver: [`docs/linux-setup.md`](../../docs/linux-setup.md).
 
-- `mapping/` — the mapping: `Numark NS7 (Serato style).midi.xml` + `Numark-NS7-Serato-style.js` (prefix `NS7S`). Copy both to `~/.mixxx/controllers/`.
+- `mapping/` — the mapping: `Numark NS7 (Serato style).midi.xml` + `Numark-NS7-Serato-style.js` (prefix `NS7S`). Copy both, and `../common/sir-otto-skin.js`, to `~/.mixxx/controllers/`.
 - `tools/gen_xml.py` — generates the XML from the button tables (edit there, not in the XML).
 - `test/test-mock.js` — fake Mixxx engine that behaves like 2.5 (speed per 23 ms buffer, position 15x/s, seeks a buffer late) + simulated platter: backspin/scratch accuracy, vinyl stop, every cue case, instant doubles. Exits 1 on failure.
 - `test/replay.js` — feeds a real recording through the script.
