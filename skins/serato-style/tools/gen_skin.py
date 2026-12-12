@@ -11,7 +11,10 @@ from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "Serato"                      # folder name (install to ~/.mixxx/skins/Serato)
-OUT = os.path.join(HERE, "..", "build", NAME)
+# SIROTTO_LOCAL=1 builds your own copy in build-local/ (not in git): artwork in <repo>/local/art/ replaces the
+# file of the same name in art/. That is how a private picture gets into the top bar without being published.
+LOCAL = bool(os.environ.get("SIROTTO_LOCAL"))
+OUT = os.path.join(HERE, "..", "build-local" if LOCAL else "build", NAME)
 P = "skin:"  # resolved relative to the skin folder
 
 T = dict(
@@ -107,10 +110,13 @@ def track_prop(group_, prop, obj, policy="me,min", elide="right"):
             tag("Property", prop) + tag("Group", group_) + tag("Elide", elide) + "</TrackProperty>")
 
 # ---------------------------------------------------------------- deck parts
-def tiled(icon):
-    # an icon at the left of a button of any width: a very wide image, drawn once ("TILE" does not resize the button)
+def fixed_icon(icon):
+    # An icon at the left of a wide button is its own small button next to a plain one: an image in a button is
+    # either stretched over it or ("TILE") drawn twice the size on a high-DPI screen.
     f = f"{P}img/ic_{icon}.svg"
-    return f'<Unpressed scalemode="TILE">{f}</Unpressed><Pressed scalemode="TILE">{f}</Pressed>'
+    return f'<Unpressed scalemode="STRETCH">{f}</Unpressed><Pressed scalemode="STRETCH">{f}</Pressed>'
+
+CUE_ICON_W = 26
 
 def hotcue_pad(g, n, bar=16):
     # Serato pad: black area with the name, coloured bar with a play triangle along the bottom; empty = "+"
@@ -119,10 +125,13 @@ def hotcue_pad(g, n, bar=16):
     top = button("", f"{g},hotcue_{n}_activate", obj="CuePad", states=2, texts=["", f" Cue {n}"],
                  display=f"{g},hotcue_{n}_status", policy="me,me", tip="hotcue")
     top = top.replace(escape(f" Cue {n}") + "</Text>", escape(f" Cue {n}") + "</Text><Alignment>left</Alignment>")
-    strip = ("<HotcueButton>" + tag("ObjectName", "CueStrip") + tag("SizePolicy", "me,f") +
-             tag("Size", f"0me,{bar}f") + tag("Group", g) + tag("Hotcue", str(n)) + tag("NumberStates", "3") +
-             "".join("<State>" + tag("Number", str(i)) + ("" if i == 0 else tiled("cueplay")) + "</State>" for i in range(3)) +
-             "</HotcueButton>")
+    def strip_part(size, policy, icon):
+        return ("<HotcueButton>" + tag("ObjectName", "CueStrip") + tag("SizePolicy", policy) +
+                tag("Size", size) + tag("Group", g) + tag("Hotcue", str(n)) + tag("NumberStates", "3") +
+                "".join("<State>" + tag("Number", str(i)) + (fixed_icon("cueplay") if icon and i else "") + "</State>"
+                        for i in range(3)) + "</HotcueButton>")
+    strip = group([strip_part(f"{CUE_ICON_W}f,{bar}f", "f,f", True), strip_part(f"0me,{bar}f", "me,f", False)],
+                  obj="CueStripRow", policy="me,f", size=f"0me,{bar}f")
     return group([fill, top, strip], layout="vertical", obj="CuePadBox", policy="me,me",
                  extra=conn(f"{g},hotcue_{n}_status", prop="highlight"))
 
@@ -334,15 +343,18 @@ def saved_loop(g, slot):
     # Serato saved loop N = Mixxx hot cue 8+N (Mixxx's Serato import puts loops there). Click: empty = save the
     # current loop (or an auto loop of the selected size), saved = loop on / off. Right-click: clear.
     h = 8 + slot
-    ic = tiled("addloop")
-    txt = ["", f"         Loop {slot}", f"         Loop {slot}"]
-    return ("<PushButton>" + tag("ObjectName", "SavedLoop") + tag("SizePolicy", "me,me") + tag("NumberStates", "3") +
-            "".join("<State>" + tag("Number", str(i)) + tag("Text", escape(t)) + tag("Alignment", "left") + ic + "</State>"
-                    for i, t in enumerate(txt)) +
-            tag("LeftClickIsPushButton", "true") + tag("RightClickIsPushButton", "true") +
-            conn(f"{g},hotcue_{h}_activateloop", button="LeftButton", to_widget=False) +
-            conn(f"{g},hotcue_{h}_clear", button="RightButton", to_widget=False) +
-            conn(f"{g},hotcue_{h}_status", from_widget=False) + "</PushButton>")
+    txt = ["", f"Loop {slot}", f"Loop {slot}"]
+    def part(obj, size, policy, icon):
+        return ("<PushButton>" + tag("ObjectName", obj) + tag("Size", size) + tag("SizePolicy", policy) + tag("NumberStates", "3") +
+                "".join("<State>" + tag("Number", str(i)) +
+                        (fixed_icon("addloop") if icon else tag("Text", escape(t)) + tag("Alignment", "left")) + "</State>"
+                        for i, t in enumerate(txt)) +
+                tag("LeftClickIsPushButton", "true") + tag("RightClickIsPushButton", "true") +
+                conn(f"{g},hotcue_{h}_activateloop", button="LeftButton", to_widget=False) +
+                conn(f"{g},hotcue_{h}_clear", button="RightButton", to_widget=False) +
+                conn(f"{g},hotcue_{h}_status", from_widget=False) + "</PushButton>")
+    return group([part("SavedLoopIc", "38f,26f", "f,f", True), part("SavedLoop", "0me,26f", "me,f", False)],
+                 obj="SavedLoopBox", policy="me,me", extra=conn(f"{g},hotcue_{h}_status", prop="highlight"))
 
 def saved_loops(g):
     return group([saved_loop(g, 1), saved_loop(g, 2)], layout="vertical", obj="SlotRows", policy="me,f", size="0me,60f")
@@ -601,11 +613,18 @@ def topbar():
              "<State><Number>0</Number><Text>Q</Text></State><State><Number>1</Number><Text>Q</Text></State>" +
              conn("[Channel1],quantize", button="LeftButton") + conn("[Channel2],quantize", button="LeftButton") +
              "</PushButton>")
-    # where Serato shows its logo: DJ Soul Rebel's piece (art/soul-rebel.svg, drawn by tools/gen_tag.py)
-    art = group([], obj="TagArt", policy="f,f", size=f"{round((V_TOP - 2) * TAG_ASPECT)}f,{V_TOP - 2}f",
-                extra=f'<BackPath scalemode="STRETCH_ASPECT">{P}img/soul-rebel.svg</BackPath>')
-    # TAG_SHIFT evens out the wider left side of the bar, so the piece sits over the middle of the window
-    logo = group([spacer(policy="me,f", size="1me,1f"), art, spacer(policy="me,f", size="1me,1f"), gap(TAG_SHIFT, 1)],
+    # where Serato shows its logo: the graffiti pieces (art/tag-*.svg, drawn by tools/gen_tag.py). "SIR-OTTO" over the
+    # middle of the window, "by SOUL REBEL" at the right. The left side of the bar is TAG_SHIFT wider than the right
+    # side, so the signature and the gap after it take up exactly that much.
+    th = V_TOP - 2
+    def piece(name):
+        w = round(th * tag_aspect(name))
+        return w, group([], obj="TagArt", policy="f,f", size=f"{w}f,{th}f",
+                        extra=f'<BackPath scalemode="STRETCH_ASPECT">{P}img/{name}.svg</BackPath>')
+    _, art = piece("tag-title")
+    sw, sig = piece("tag-signature")
+    logo = group([spacer(policy="me,f", size="1me,1f"), art, spacer(policy="me,f", size="1me,1f"), sig,
+                  gap(max(TAG_SHIFT - sw, 4), 1)],
                  obj="VOver", policy="me,min")
     master_lbl = label("Master", "TopLabel", size="46f,25f", align="right")
     clock = "<Time>" + tag("ObjectName", "Clock") + tag("Size", "62f,18f") + "</Time>"
@@ -730,17 +749,27 @@ def svgs():
     }
 
 ART = os.path.join(HERE, "..", "art")
-_vb = re.search(r'viewBox="[-0-9.]+ [-0-9.]+ ([0-9.]+) ([0-9.]+)"', open(os.path.join(ART, "soul-rebel.svg")).read(600))
-TAG_ASPECT = float(_vb.group(1)) / float(_vb.group(2))
-TAG_SHIFT = 290
+LOCAL_ART = os.path.join(HERE, "..", "..", "..", "local", "art")
+TAG_SHIFT = 292
+
+def art_files():
+    """Finished artwork, name -> path. In a local build, a file in local/art/ wins over the one in art/."""
+    files = {n: os.path.join(ART, n) for n in sorted(os.listdir(ART)) if n.endswith(".svg")}
+    if LOCAL and os.path.isdir(LOCAL_ART):
+        files.update({n: os.path.join(LOCAL_ART, n) for n in sorted(os.listdir(LOCAL_ART)) if n.endswith(".svg")})
+    return files
+
+def tag_aspect(name):
+    vb = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', open(art_files()[name + ".svg"]).read(600))
+    return float(vb.group(1)) / float(vb.group(2))
 
 def icons():
     """Button icons, drawn here (no Serato artwork): name -> (width, height, body with {c} for the colour)."""
     shapes = {
-        "cueplay": (900, 22, '<path d="M8 5 l10.5 6 l-10.5 6 z" fill="{c}"/>'),
-        "addloop": (900, 30, '<path d="M9 14 h7 M12.5 10.5 v7" stroke="{c}" stroke-width="1.8" fill="none"/>'
+        "cueplay": (CUE_ICON_W, 16, '<path d="M8 2.5 l9.5 5.5 l-9.5 5.5 z" fill="{c}"/>'),
+        "addloop": (38, 26, '<g transform="translate(0,-1)"><path d="M9 14 h7 M12.5 10.5 v7" stroke="{c}" stroke-width="1.8" fill="none"/>'
                             '<path d="M20 14 a5.5 5.5 0 0 1 9.4 -3.9 M31 14 a5.5 5.5 0 0 1 -9.4 3.9" stroke="{c}" stroke-width="1.8" fill="none"/>'
-                            '<path d="M30.9 6.6 v4.2 h-4.2 z M20.1 21.4 v-4.2 h4.2 z" fill="{c}"/>'),
+                            '<path d="M30.9 6.6 v4.2 h-4.2 z M20.1 21.4 v-4.2 h4.2 z" fill="{c}"/></g>'),
         "chev_l": (25, 57, '<path d="M15.5 22 l-7 6.5 l7 6.5" stroke="{c}" stroke-width="3" fill="none"/>'),
         "chev_r": (25, 57, '<path d="M9.5 22 l7 6.5 l-7 6.5" stroke="{c}" stroke-width="3" fill="none"/>'),
         "fxchev_l": (20, 30, '<path d="M12.5 9.5 l-6 5.5 l6 5.5" stroke="{c}" stroke-width="3" fill="none"/>'),
@@ -822,6 +851,7 @@ def qss():
 #CuePad, #CuePadFill {{ background-color: transparent; border: none; color: #c8c8c8; font-size: 14px; }}
 #CuePad:hover, #CuePadFill:hover {{ background-color: transparent; color: #ffffff; }}
 #CueStrip {{ background-color: transparent; border: none; }}
+#CueStripRow {{ background-color: transparent; }}
 #TabIcon {{ background-color: {t['blue']}; color: #ffffff; font-size: 10px; }}
 
 /* transport / sync / loops */
@@ -877,10 +907,11 @@ def qss():
 #VTools {{ qproperty-layoutSpacing: 3; }}
 #HeadTool, #IconBtn {{ background-color: #000000; border: none; border-radius: 3px; }}
 #VStats, #VKeyCol {{ qproperty-layoutSpacing: 0; }}
-#SavedLoop {{ background-color: #111111; border: none; color: #4a4a4a; font-size: 13px; text-align: left; }}
+#SavedLoopBox {{ background-color: #111111; border: 2px solid #111111; }}
+#SavedLoopBox[highlight="2"] {{ border: 2px solid {t['blue']}; }}
+#SavedLoop, #SavedLoopIc {{ background-color: transparent; border: none; color: #4a4a4a; font-size: 13px; }}
 #SavedLoop[displayValue="1"] {{ color: #d0d0d0; }}
-#SavedLoop[displayValue="2"] {{ color: #ffffff; border: 2px solid {t['blue']}; }}
-#SavedLoop:hover {{ background-color: #1a1a1a; }}
+#SavedLoop[displayValue="2"] {{ color: #ffffff; }}
 #LoopCell {{ background-color: #000000; padding: 2px; }}
 #LoopCell[highlight="1"] {{ background-color: {t['blue']}; }}
 #VDiscStack, #VOver {{ background-color: transparent; qproperty-layoutSpacing: 0; }}
@@ -981,9 +1012,8 @@ def main():
             png = os.path.join(OUT, "img", name[:-4] + ".png")
             subprocess.run(["magick", "-background", "none", "-density", "384", os.path.join(OUT, "img", name), png], check=True)
             os.remove(os.path.join(OUT, "img", name))
-    for name in os.listdir(ART):          # finished artwork, copied as it is
-        if name.endswith(".svg"):
-            shutil.copy(os.path.join(ART, name), os.path.join(OUT, "img", name))
+    for name, src in art_files().items():   # finished artwork, copied as it is
+        shutil.copy(src, os.path.join(OUT, "img", name))
     print("wrote", os.path.normpath(OUT))
 
 if __name__ == "__main__":

@@ -7,14 +7,20 @@ No Serato logos or artwork are used; the look is rebuilt from scratch.
 Reference used: Serato's own annotated main-screen chart, "Software Overview - Serato DJ Pro 4.0"
 (https://support.serato.com/hc/en-us/articles/14173738028175-Software-Overview-Serato-DJ-Pro-4-0). Not stored here.
 
-## The "SOUL REBEL" piece
-In the top bar, where Serato shows its logo, sits a graffiti piece for DJ Soul Rebel, in the style of the New York
-subway pieces of the 1970s and 80s: leaning block letters that overlap, a yellow-to-red fade, black outline, blue
-block 3D, white and blue halo, drips, arrows, a crown and stars.
-- `art/soul-rebel.svg` is the finished artwork; the skin build copies it as it is.
-- `tools/gen_tag.py <font.ttf> art/soul-rebel.svg` draws it again (needs Python with `fonttools` and `shapely`).
-  The letter skeletons start from the [Slackey](https://fonts.google.com/specimen/Slackey) font (Apache 2.0);
-  everything else is drawn by the script.
+## The graffiti pieces in the top bar
+Where Serato shows its logo: **SIR-OTTO** over the middle of the window and **by SOUL REBEL** at the right, in the
+style of the New York subway pieces of the 1970s and 80s: leaning block letters that overlap, a yellow-to-red fade,
+black outline, blue block 3D, white and blue halo, drips, arrows, a crown and stars.
+- `art/tag-title.svg` and `art/tag-signature.svg` are the finished artwork; the skin build copies them as they are.
+- `tools/gen_tag.py` draws them again (needs Python with `fonttools` and `shapely`):
+  `gen_tag.py title <Slackey.ttf> art/tag-title.svg` and
+  `gen_tag.py signature <Slackey.ttf> art/tag-signature.svg --by <PermanentMarker.ttf>`.
+  The letter skeletons start from the [Slackey](https://fonts.google.com/specimen/Slackey) font and "by" from
+  [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (both Apache 2.0); the rest is drawn by the script.
+- **Your own picture next to the title:** `gen_tag.py title <Slackey.ttf> <repo>/local/art/tag-title.svg --picture <file.png>`
+  (a PNG with a transparent background, about 164 px high), then `SIROTTO_LOCAL=1 python3 tools/gen_skin.py`.
+  That builds your own copy in `build-local/`, which is not in git: artwork in `local/art/` replaces the file of the
+  same name in `art/`. Install the skin from `build-local/Serato`.
 
 ## Display modes (top-left switch, remembered between sessions)
 - **VERTICAL** (DJ Soul Rebel's everyday mode, matched to his Serato screen): deck panels left and right, the two

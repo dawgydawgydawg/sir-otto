@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Draw a "SOUL REBEL" graffiti piece as plain SVG (paths + gradients only, so Qt's SVG renderer can draw it).
+"""Draw the top bar's graffiti pieces as plain SVG (paths + gradients only, so Qt's SVG renderer can draw them).
+
+  title      "SIR-OTTO", with a crown; --picture adds a picture to its right (a PNG, embedded in the SVG)
+  signature  "by SOUL REBEL"
 
 Letter skeletons come from an open-licensed font; everything else (bounce, overlaps, outline, block 3D, fade,
-highlights, halo, drips, arrow, stars) is built here with polygon geometry.
-usage: graf.py <font.ttf> <out.svg> [variant]
+highlights, halo, drips, arrows, crown, stars) is built here with polygon geometry.
+usage: gen_tag.py <title|signature> <letters.ttf> <out.svg> [--by <handwriting.ttf>] [--picture <file.png>]
 """
-import math, sys, random
+import base64, math, struct, sys, random
 from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from shapely.geometry import Polygon, MultiPolygon, Point, LineString, box
@@ -83,20 +86,51 @@ def glint(cx, cy, r):
 def drip(x, y, length, w):
     return unary_union([box(x - w/2, y - 1, x + w/2, y + length), Point(x, y + length).buffer(w * 0.62)])
 
-def build(fontfile, variant="a"):
+# per piece. style: per character of the text (rotation deg, scale, raise, squeeze into the previous letter);
+# drips: (letter, where across it 0..1, length, width); glints: (letter, x 0..1, y 0..1, radius). Letters count without spaces.
+PIECES = {
+    "title": dict(
+        text="SIR-OTTO",
+        style={0: (-8, 1.2, 3, 0), 1: (5, 1.04, -4, 3), 2: (-5, 1.1, 3, 4), 3: (-6, 1.5, 0, -1),
+               4: (6, 1.14, -2, -1), 5: (-6, 1.04, 4, 8), 6: (5, 1.02, -4, 10), 7: (-7, 1.16, 2, 7)},
+        arrows=("left",), crown=True,
+        drips=((1, 0.5, 15, 8), (4, 0.45, 17, 9), (6, 0.5, 12, 8)),
+        glints=((0, 0.62, 0.1, 13), (4, 0.25, 0.14, 11), (7, 0.22, 0.14, 10), (2, 0.2, 0.2, 8))),
+    "signature": dict(
+        text="SOUL REBEL",
+        style={0: (-8, 1.2, 3, 0), 1: (5, 1.0, -4, 13), 2: (-5, 1.02, 4, 13), 3: (7, 1.1, -2, 12),
+               5: (-7, 1.18, 3, 0), 6: (5, 0.98, -4, 12), 7: (-6, 1.04, 5, 12), 8: (5, 0.98, -4, 13), 9: (-7, 1.14, 2, 11)},
+        arrows=("left", "right"), crown=False,
+        drips=((1, 0.45, 17, 9), (3, 0.3, 11, 7), (6, 0.55, 14, 8), (8, 0.4, 19, 9)),
+        glints=((0, 0.62, 0.1, 13), (4, 0.2, 0.12, 12), (8, 0.16, 0.14, 10), (2, 0.2, 0.2, 8))),
+}
+
+def word_shape(font, text, cap, lean=0, gap=0):
+    """A word in a font's own shapes, as one geometry: baseline at y = 0, y down, starting at x = 0."""
+    k = cap / (getattr(font["OS/2"], "sCapHeight", 0) or 0.7 * font["head"].unitsPerEm)
+    parts, x = [], 0.0
+    for ch in text:
+        g, adv = flatten(font, ch)
+        parts.append(affinity.translate(affinity.scale(g, k, -k, origin=(0, 0)), x, 0)); x += adv * k + gap
+    w = unary_union(parts)
+    return affinity.skew(w, xs=lean, origin=(0, 0)) if lean else w
+
+def png_size(data):
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "the picture must be a PNG"
+    return struct.unpack(">II", data[16:24])
+
+def build(piece, fontfile, by_font=None, picture=None):
+    spec = PIECES[piece]
     font = TTFont(fontfile); upm = font["head"].unitsPerEm
     rnd = random.Random(7)
     CAP = 100.0                      # working size: cap height 100 units
     capu = getattr(font["OS/2"], "sCapHeight", 0) or 0.7 * upm
     k = CAP / capu
-    text = "SOUL REBEL"
-    # per letter: (rotation deg, scale, raise, squeeze into the previous letter)
-    style = {0: (-8, 1.2, 3, 0), 1: (5, 1.0, -4, 13), 2: (-5, 1.02, 4, 13), 3: (7, 1.1, -2, 12),
-             5: (-7, 1.18, 3, 0), 6: (5, 0.98, -4, 12), 7: (-6, 1.04, 5, 12), 8: (5, 0.98, -4, 13), 9: (-7, 1.14, 2, 11)}
-    letters, x = [], 0.0
+    text, style = spec["text"], spec["style"]
+    letters, x, word_gap = [], 0.0, None
     for i, ch in enumerate(text):
         if ch == " ":
-            x += 30; continue
+            x += 30; word_gap = len(letters); continue
         g, adv = flatten(font, ch)
         rot, sc, up, squeeze = style[i]
         g = affinity.scale(g, k * sc, -k * sc, origin=(0, 0))          # y down
@@ -107,12 +141,14 @@ def build(fontfile, variant="a"):
         g = affinity.rotate(g, rot, origin=g.centroid)
         letters.append(g.buffer(1.2).buffer(-1.2))                       # soften the font's sharp corners a little
         x = g.bounds[2]
-    # paint details that are part of the letters: drips, the arrow off the last L, the kick on the R
-    lb = letters[-1].bounds
-    letters[-1] = unary_union([letters[-1], arrow(lb[2] - 26, lb[3] - 13, 92, 17, 46, 40, angle=-7)]).buffer(2).buffer(-2)
+    # paint details that are part of the letters: arrows off the ends, drips
     sb = letters[0].bounds
-    letters[0] = unary_union([letters[0], arrow(sb[0] + 20, sb[3] - 12, 58, 15, 40, 34, angle=172)]).buffer(2).buffer(-2)
-    for idx, fx, ln, w in ((1, 0.45, 17, 9), (3, 0.3, 11, 7), (6, 0.55, 14, 8), (8, 0.4, 19, 9)):
+    if "right" in spec["arrows"]:
+        lb = letters[-1].bounds
+        letters[-1] = unary_union([letters[-1], arrow(lb[2] - 26, lb[3] - 13, 92, 17, 46, 40, angle=-7)]).buffer(2).buffer(-2)
+    if "left" in spec["arrows"]:
+        letters[0] = unary_union([letters[0], arrow(sb[0] + 20, sb[3] - 12, 58, 15, 40, 34, angle=172)]).buffer(2).buffer(-2)
+    for idx, fx, ln, w in spec["drips"]:
         b = letters[idx].bounds
         xx = b[0] + (b[2] - b[0]) * fx
         col = LineString([(xx, b[1]), (xx, b[3] + 5)]).intersection(letters[idx])
@@ -130,23 +166,41 @@ def build(fontfile, variant="a"):
     halo2 = halo.buffer(3.2, join_style=1)
     # stars / sparkles around the piece
     hb = halo2.bounds
-    gapx = (letters[3].bounds[2] + letters[4].bounds[0]) / 2
-    stars = [star(gapx + 3, -60, 25, 6.5, rot=0.2), star(hb[2] - 64, hb[1] + 24, 15, 4, rot=0.3),
-             star(gapx - 6, 16, 9, 2.6), star(hb[2] - 22, hb[1] + 50, 9, 2.6), star(hb[0] + 12, hb[3] - 20, 9, 2.6)]
+    if word_gap is not None:
+        gapx = (letters[word_gap - 1].bounds[2] + letters[word_gap].bounds[0]) / 2
+        stars = [star(gapx + 3, -60, 25, 6.5, rot=0.2), star(hb[2] - 64, hb[1] + 24, 15, 4, rot=0.3),
+                 star(gapx - 6, 16, 9, 2.6), star(hb[2] - 22, hb[1] + 50, 9, 2.6), star(hb[0] + 12, hb[3] - 20, 9, 2.6)]
+    else:
+        hy = letters[3].bounds                    # the hyphen: a star above it, a small one below
+        hx = (hy[0] + hy[2]) / 2
+        stars = [star(hx + 3, hy[1] - 42, 17, 4.6, rot=0.2), star(hx - 2, hy[3] + 34, 9, 2.6),
+                 star(hb[0] + 12, hb[3] - 20, 9, 2.6)]
     star_out = [s.buffer(3.4, join_style=1) for s in stars]
-    s0 = letters[0].bounds
-    crn = crown(s0[0] + 14, s0[1] + 6, 46, 28, rot=-20)
-    crn_out = crn.buffer(4.2, join_style=1)
+    extra_out = list(star_out)
+    crn = None
+    if spec["crown"]:
+        crn = crown(sb[0] + 14, sb[1] + 6, 46, 28, rot=-20)
+        crn_out = crn.buffer(4.2, join_style=1)
+        extra_out.append(crn_out)
+        halo2 = unary_union([halo2, crn_out.buffer(7.7, join_style=1)]); halo = unary_union([halo, crn_out.buffer(4.5, join_style=1)])
     # glints on the top-left shoulders of a few letters
     glints = []
-    for idx, fx, fy, r in ((0, 0.62, 0.1, 13), (4, 0.2, 0.12, 12), (8, 0.16, 0.14, 10), (2, 0.2, 0.2, 8)):
+    for idx, fx, fy, r in spec["glints"]:
         b = letters[idx].bounds
         glints.append(glint(b[0] + (b[2]-b[0]) * fx, b[1] + (b[3]-b[1]) * fy, r))
+    # "by", written with a marker, up and to the left of the piece
+    by = None
+    if by_font:
+        by = word_shape(TTFont(by_font), "by", 66, lean=-8, gap=2)
+        by = affinity.rotate(by, -9, origin=(0, 0))
+        bb = by.bounds
+        by = affinity.translate(by, sb[0] - 2 - bb[2], -124 - bb[1])
+        by_out = by.buffer(4.6, join_style=1)
+        extra_out.append(by_out)
 
     miny = min(g.bounds[1] for g in letters); maxy = max(g.bounds[3] for g in letters)
     out = []
     P = lambda geom, fill, extra="": out.append(f'<path d="{path(geom.simplify(0.12), 1)}" fill="{fill}" fill-rule="evenodd"{extra}/>') if not geom.is_empty else None
-    halo2 = unary_union([halo2, crn_out.buffer(7.7, join_style=1)]); halo = unary_union([halo, crn_out.buffer(4.5, join_style=1)])
     P(halo2.simplify(0.2), "#12b5ff")
     P(halo.simplify(0.2), "#ffffff")
     P(block, "#000000")
@@ -170,14 +224,26 @@ def build(fontfile, variant="a"):
         P(low, "#b3003c", ' fill-opacity="0.55"')
     for gl in glints:
         P(gl, "#ffffff")
-    P(crn_out, "#000000"); P(crn, "url(#gold)")
-    P(crn.buffer(-2.2).difference(affinity.translate(crn.buffer(-2.2), 2.4, 2.4)), "#ffffff", ' fill-opacity="0.9"')
+    if crn is not None:
+        P(crn_out, "#000000"); P(crn, "url(#gold)")
+        P(crn.buffer(-2.2).difference(affinity.translate(crn.buffer(-2.2), 2.4, 2.4)), "#ffffff", ' fill-opacity="0.9"')
     for s, so in zip(stars, star_out):
         P(so, "#000000"); P(s, "#ffffff")
-    allg = unary_union([halo2, crn_out] + star_out)
+    if by is not None:
+        P(by_out, "#000000"); P(by, "#ffffff")
+    allg = unary_union([halo2] + extra_out)
     x0, y0, x1, y1 = allg.bounds
     pad = 3
-    vb = (x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad
+    image = ""
+    if picture:                      # to the right, as tall as the piece, standing on its bottom edge
+        data = open(picture, "rb").read()
+        pw, ph = png_size(data)
+        h = y1 - y0; w = h * pw / ph
+        image = (f'<image x="{x1 - 4:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{h:.1f}" '
+                 f'xlink:href="data:image/png;base64,{base64.b64encode(data).decode()}"/>')
+        x1 += w - 4
+    vb = (x0, y0, x1 - x0, y1 - y0)
     defs = (f'<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="{miny:.1f}" x2="0" y2="{maxy:.1f}">'
             '<stop offset="0" stop-color="#fff66e"/><stop offset="0.3" stop-color="#ffd000"/>'
             '<stop offset="0.58" stop-color="#ff8a00"/><stop offset="0.82" stop-color="#ff3d1f"/>'
@@ -187,12 +253,17 @@ def build(fontfile, variant="a"):
             f'<linearGradient id="side" gradientUnits="userSpaceOnUse" x1="0" y1="{miny:.1f}" x2="0" y2="{maxy + DY:.1f}">'
             '<stop offset="0" stop-color="#27c4ff"/><stop offset="1" stop-color="#0057d9"/></linearGradient></defs>')
     # Mixxx replaces an SVG's viewBox with one that starts at 0,0, so the drawing is moved to start there
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {vb[2]:.1f} {vb[3]:.1f}" '
-           f'width="{vb[2]:.1f}" height="{vb[3]:.1f}">' + defs
-           + f'<g transform="translate({-vb[0]:.1f},{-vb[1]:.1f})">' + "".join(out) + "</g></svg>")
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+           f'viewBox="0 0 {vb[2]:.1f} {vb[3]:.1f}" width="{vb[2]:.1f}" height="{vb[3]:.1f}">' + defs
+           + f'<g transform="translate({-vb[0]:.1f},{-vb[1]:.1f})">' + "".join(out) + image + "</g></svg>")
     return svg, vb
 
 if __name__ == "__main__":
-    svg, vb = build(sys.argv[1], sys.argv[3] if len(sys.argv) > 3 else "a")
-    open(sys.argv[2], "w").write(svg)
-    print("size %.0f x %.0f, aspect %.2f, %d KB" % (vb[2], vb[3], vb[2] / vb[3], len(svg) // 1024))
+    args = sys.argv[1:]
+    opt = {}
+    for name in ("--by", "--picture"):
+        if name in args:
+            i = args.index(name); opt[name] = args[i + 1]; del args[i:i + 2]
+    svg, vb = build(args[0], args[1], opt.get("--by"), opt.get("--picture"))
+    open(args[2], "w").write(svg)
+    print("%s: size %.0f x %.0f, aspect %.2f, %d KB" % (args[0], vb[2], vb[3], vb[2] / vb[3], len(svg) // 1024))

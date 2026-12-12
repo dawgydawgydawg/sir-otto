@@ -4,7 +4,7 @@
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 SKIN="$1"; OUT="$2"; WAIT="${3:-40}"
 S=$HERE/render/settings; rm -rf "$S"; cp -r "$HERE/render/settings-template" "$S"; mkdir -p "$S/skins"
-[ -d "$HERE/build/$SKIN" ] && cp -r "$HERE/build/$SKIN" "$S/skins/"
+B="${BUILD:-build}"; [ -d "$HERE/$B/$SKIN" ] && cp -r "$HERE/$B/$SKIN" "$S/skins/"   # BUILD=build-local: your own copy
 sed -i "s|^ResizableSkin .*|ResizableSkin $SKIN|" "$S/mixxx.cfg"
 # optional extra settings, e.g. CFG="[Skin] sirotto_mode 1" (group, key, value)
 if [ -n "$CFG" ]; then set -- $CFG; while [ $# -ge 3 ]; do printf "\n%s\n%s %s\n" "$1" "$2" "$3" >> "$S/mixxx.cfg"; shift 3; done; fi

@@ -42,6 +42,7 @@
 #CuePad, #CuePadFill { background-color: transparent; border: none; color: #c8c8c8; font-size: 14px; }
 #CuePad:hover, #CuePadFill:hover { background-color: transparent; color: #ffffff; }
 #CueStrip { background-color: transparent; border: none; }
+#CueStripRow { background-color: transparent; }
 #TabIcon { background-color: #0067a9; color: #ffffff; font-size: 10px; }
 
 /* transport / sync / loops */
@@ -97,10 +98,11 @@
 #VTools { qproperty-layoutSpacing: 3; }
 #HeadTool, #IconBtn { background-color: #000000; border: none; border-radius: 3px; }
 #VStats, #VKeyCol { qproperty-layoutSpacing: 0; }
-#SavedLoop { background-color: #111111; border: none; color: #4a4a4a; font-size: 13px; text-align: left; }
+#SavedLoopBox { background-color: #111111; border: 2px solid #111111; }
+#SavedLoopBox[highlight="2"] { border: 2px solid #0067a9; }
+#SavedLoop, #SavedLoopIc { background-color: transparent; border: none; color: #4a4a4a; font-size: 13px; }
 #SavedLoop[displayValue="1"] { color: #d0d0d0; }
-#SavedLoop[displayValue="2"] { color: #ffffff; border: 2px solid #0067a9; }
-#SavedLoop:hover { background-color: #1a1a1a; }
+#SavedLoop[displayValue="2"] { color: #ffffff; }
 #LoopCell { background-color: #000000; padding: 2px; }
 #LoopCell[highlight="1"] { background-color: #0067a9; }
 #VDiscStack, #VOver { background-color: transparent; qproperty-layoutSpacing: 0; }

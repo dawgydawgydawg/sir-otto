@@ -7,3 +7,5 @@
 skins/*/render/
 node_modules/
 __pycache__/
+# your own skin build (SIROTTO_LOCAL=1), may hold private artwork
+skins/*/build-local/
