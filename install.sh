@@ -122,6 +122,7 @@ fi
 
 # ------------------------------------------------------------------------------------------ the files
 step "sir-otto: Mixxx with the Serato feel"
+[ -z "$TTY" ] && [ "$YES" = 0 ] && die "There is no terminal to ask you anything. Run it in a terminal, or add --yes to accept every default."
 HERE=""; [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ] && HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SRC=""; TMP=""
 if [ -n "$HERE" ] && [ -f "$HERE/skins/serato-style/build/Serato/skin.xml" ]; then
