@@ -570,10 +570,13 @@ NS7S.bleep = function(_ch, _ctl, value, status, group) {
     engine.setValue(group, "reverseroll", NS7S.pressed(value, status) ? 1 : 0);
 };
 
+// The REVERSE side of the switch latches: the deck plays backwards for as long as the switch sits there and
+// forwards again the moment it returns to the middle (it sends a release then).
 NS7S.reverse = function(_ch, _ctl, value, status, group) {
-    if (!NS7S.pressed(value, status)) { return; }
     var d = NS7S.deck(group);
-    d.reverse = !d.reverse;
+    var on = NS7S.pressed(value, status);
+    if (d.reverse === on) { return; }
+    d.reverse = on;
     engine.setValue(group, "reverse", d.reverse ? 1 : 0);
     if (d.motorOn) { d.motor(NS7S.MOTOR.reverse, d.reverse ? 0x01 : 0x00); }
 };

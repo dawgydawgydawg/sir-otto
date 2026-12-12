@@ -229,6 +229,14 @@ check("instant doubles on a playing motor deck: no motor stop/start, no drift",
   `motor msgs +${motorMsgs().length - motorBefore}, following=${d.following}, 1.5 s of play moved ${(pos - p14).toFixed(4)} s`);
 vals[A + "play"] = 0;
 
+// BLEEP / REVERSE switch: REVERSE latches and sends a release when it returns to the middle
+const rv = [];
+NS7S.reverse(0, 0x1D, 0x7f, 0x90, G); rv.push(getV(G, "reverse"));     // to REVERSE
+NS7S.reverse(0, 0x1D, 0x00, 0x80, G); rv.push(getV(G, "reverse"));     // back to the middle
+NS7S.reverse(0, 0x1D, 0x7f, 0x90, G); rv.push(getV(G, "reverse"));     // to REVERSE again
+NS7S.reverse(0, 0x1D, 0x00, 0x90, G); rv.push(getV(G, "reverse"));     // middle, sent as note-on with velocity 0
+check("REVERSE follows the switch: backwards while there, forwards in the middle", rv.join("") === "1010", `reverse = ${rv.join(" ")} (expect 1 0 1 0)`);
+
 NS7S.shutdown();
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);
