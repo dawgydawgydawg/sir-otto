@@ -17,6 +17,18 @@ for w in $(DISPLAY=$D xdotool search --onlyvisible --name "^Mixxx" 2>/dev/null |
 for w in $(DISPLAY=$D xdotool search --onlyvisible --name "." 2>/dev/null); do n=$(DISPLAY=$D xdotool getwindowname $w); case "$n" in Mixxx) ;; *) DISPLAY=$D xdotool windowunmap $w 2>/dev/null;; esac; done
 sleep $(( WAIT > 24 ? WAIT - 24 : 1 ))
 [ -n "$TREE" ] && for w in $(DISPLAY=$D xdotool search --onlyvisible --name "" 2>/dev/null); do echo "$w $(DISPLAY=$D xdotool getwindowname $w) $(DISPLAY=$D xdotool getwindowgeometry $w | tr "\n" " ")"; done > "$HERE/render/tree.txt"
+# optional drag with the mouse before the screenshot, e.g. DRAG="1100 600 1292 290" (from x y, to x y, screen pixels)
+if [ -n "$DRAG" ]; then
+  # Mixxx's menu bar shows in some runs and pushes everything down: measure it and shift the drag by it
+  OFF=$(DISPLAY=$D xwd -root -silent | magick xwd:- -crop 1x80+700+0 +repage -threshold 50% txt:- | grep -c white)
+  set -- $DRAG; set -- $1 $(( $2 + OFF )) $3 $(( $4 + OFF ))
+  DISPLAY=$D xdotool mousemove $1 $2; sleep 0.5; DISPLAY=$D xdotool click 1; sleep 0.8; DISPLAY=$D xdotool mousedown 1; sleep 0.5
+  for i in 1 2 3 4 5 6; do DISPLAY=$D xdotool mousemove_relative -- 4 -3; sleep 0.2; done
+  for i in $(seq 1 30); do DISPLAY=$D xdotool mousemove $(( $1 + ($3 - $1) * i / 30 )) $(( $2 + ($4 - $2) * i / 30 )); sleep 0.1; done
+  DISPLAY=$D xdotool mousemove_relative -- 2 2; sleep 0.4; DISPLAY=$D xdotool mousemove_relative -- -2 -2; sleep 0.8
+  [ -n "$DRAGSHOT" ] && DISPLAY=$D xwd -root -silent | magick xwd:- "$DRAGSHOT"
+  DISPLAY=$D xdotool mouseup 1; sleep 3
+fi
 DISPLAY=$D xwd -root -silent | magick xwd:- "$OUT"
 flatpak kill org.mixxx.Mixxx 2>/dev/null; sleep 2; kill $XP 2>/dev/null
 grep -iE "skin.*(error|warn|fail)|could not|invalid" "$S/mixxx.log" | grep -viE "alsa|portal|dbus" | head -15

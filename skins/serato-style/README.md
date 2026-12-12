@@ -93,6 +93,8 @@ Do not edit the build output by hand.
 generated test tracks and takes a screenshot; `tools/make-template.sh` prepares the settings/library once.
 Needs: Xvfb, xwd, ImageMagick, xdotool, `flatpak install flathub org.mixxx.Mixxx`, and
 `flatpak override --user --filesystem=<this repo> org.mixxx.Mixxx`.
+`DRAG="x1 y1 x2 y2"` drags with the mouse before the screenshot (screen pixels): that is how dropping a library
+track on a deck is tested. Every deck's platter and header are `TrackWidgetGroup`s so a dropped track loads there.
 
 ## Credits
 

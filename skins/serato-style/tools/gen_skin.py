@@ -42,6 +42,14 @@ def group(children, layout="horizontal", obj=None, size=None, policy=None, minsi
     s += extra + "<Children>" + "".join(children) + "</Children></WidgetGroup>"
     return s
 
+def track_group(g, *args, **kw):
+    """A group that belongs to a deck: a track dragged from the library and dropped anywhere on it loads there
+    (and dragging from it carries the deck's track). Plain groups pass drops by."""
+    s = group(*args, **kw)
+    assert s.startswith("<WidgetGroup>") and s.endswith("</WidgetGroup>")
+    return ("<TrackWidgetGroup>" + tag("Group", g) + tag("TrackColorAlpha", "0") +
+            s[len("<WidgetGroup>"):-len("</WidgetGroup>")] + "</TrackWidgetGroup>")
+
 def spacer(policy="me,min", size=None):
     return group([], obj="Spacer", policy=policy, size=size)
 
@@ -394,7 +402,7 @@ def vheader(g, n, mirror):
            tag("Alignment", "right") + tag("Size", "0min,30f") + conn(f"{g},file_bpm") + "</NumberBpm>")
     dur = track_prop(g, "durationTextCentiseconds", "VLength", policy="min,min")
     right = group([bpm, dur], layout="vertical", obj="VStats", policy="min,me", minsize="78,0")
-    main = group([names, repcol, keycol, right], obj="VHeader", policy="me,me")
+    main = track_group(g, [names, repcol, keycol, right], obj="VHeader", policy="me,me")
     # Serato: edit grid, key tools. Here: move the beat grid to where you are; match the other deck's key
     tools = group([icon_button(f"{g},beats_translate_curpos", ["pencil"], obj="HeadTool", size="27f,28f", momentary=True,
                                tip="beats_translate_curpos"),
@@ -450,7 +458,7 @@ def vdisc(g, n):
     bot = group([censor, spacer(policy="me,f", size="1me,1f"), eject], obj="VOver", policy="me,f")
     icons = group([top, spacer(policy="me,me"), bot], layout="vertical", obj="VOver", policy="me,me")
     # Mixxx stacks the first child on top: icons and text first, then the needle, the disc underneath
-    return group([icons, pitch, texts, needle, disc], layout="stacked", obj="VDiscStack", policy="f,f", size=f"{PW}f,{PH}f")
+    return track_group(g, [icons, pitch, texts, needle, disc], layout="stacked", obj="VDiscStack", policy="f,f", size=f"{PW}f,{PH}f")
 
 def vdeck_block(g, n):
     start = icon_button(f"{g},start", ["prev_w"], obj="TransportBtn", momentary=True, size="30f,24f", tip="back_start")
@@ -543,7 +551,7 @@ def mini_deck(n, mirror):
     play = button("▶", f"{g},play", obj="PlayBtn", size="34f,22f", policy="f,f", texts=["▶", "❚❚"],
                   display=f"{g},play_indicator")
     sync = button("SYNC", f"{g},sync_enabled", obj="SyncBtn", size="48f,22f", policy="f,f")
-    top = group([label(str(n), "DeckBadge", size="24f,24f", align="center"), names,
+    top = track_group(g, [label(str(n), "DeckBadge", size="24f,24f", align="center"), names,
                  group([bpm, pos], layout="vertical", obj="MiniStats", policy="min,min"), key, sync, play],
                 obj="MiniTop", policy="me,min")
     return group([top, overview(g, n)], layout="vertical", obj=f"MiniDeck{n}", policy="me,f")
