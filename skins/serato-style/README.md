@@ -15,6 +15,8 @@ Where Serato shows its logo: the name **sir-otto** as a plain white wordmark ove
 - `tools/gen_tag.py` draws them again (needs Python with `fonttools` and `shapely`):
   `gen_tag.py title <Poppins-ExtraBold.ttf> art/tag-title.svg` and
   `gen_tag.py signature <Slackey.ttf> art/tag-signature.svg --by <PermanentMarker.ttf>`.
+  `--style wild`, `--style piece` or `--style 3d` (with the [Bangers](https://fonts.google.com/specimen/Bangers) font, OFL)
+  draws the signature as a wildstyle, a piece or a 3D piece instead.
   The name is set in [Poppins](https://fonts.google.com/specimen/Poppins) (OFL). The piece's letter skeletons start
   from [Slackey](https://fonts.google.com/specimen/Slackey) and "by" from
   [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (both Apache 2.0); the rest is drawn by the script.
