@@ -44,6 +44,11 @@ CRATES jumps to the crates; LOAD A/B (twice quickly = instant doubles: copy the 
 LOAD PREPARE adds to the Auto DJ queue (Mixxx's Prepare). A single LOAD never replaces a playing track;
 a double LOAD re-syncs a playing double.
 
+## The map
+[`docs/ns7-map.html`](docs/ns7-map.html) is a clickable drawing of the NS7: every control with the number Numark's manual
+gives it, its name, and what this mapping does with it today. Download it and open it in a browser. What the
+hardware taught us is in [`docs/how-the-ns7-works.md`](docs/how-the-ns7-works.md).
+
 ## Settings (top of the script)
 `seratoCueColors`, `invertPitchFader`, `pitchDeadZone`, `pitchRanges`, `motorOnAtStart`, `loadOnlyWhenStopped`,
 `TICKS_PER_COUNT` (per deck motor calibration), `FOLLOW_*`, `DRIFT_*`, `HOLD_GAIN`.

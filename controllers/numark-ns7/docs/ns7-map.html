@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numark NS7 map: sir-otto</title>
+<style>
+:root { --bg:#17181a; --panel:#222427; --line:#5b6068; --ink:#e9eaec; --dim:#9aa0a8; --ok:#3f7fd1; --diff:#e0a020;
+        --gap:#6b7078; --hw:#3a3d42; --fixed:#35a860; --hi:#ffd54a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, "Liberation Sans", Arial, sans-serif; }
+header { padding:14px 20px 4px; }
+h1 { font-size:21px; margin:0 0 4px; } h2 { font-size:16px; margin:22px 0 8px; }
+p { margin:4px 0; max-width:1100px; } .dim { color:var(--dim); }
+.wrap { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; padding:8px 20px 20px; align-items:start; }
+@media (max-width:1250px) { .wrap { grid-template-columns:1fr; } #info { position:static; } }
+svg { width:100%; height:auto; display:block; background:#111214; border-radius:8px; }
+.panel { fill:var(--panel); stroke:#3a3d42; } .part { fill:#2d3034; stroke:var(--line); }
+.strip { fill:#101113; stroke:var(--line); } .slot { fill:#0c0d0e; stroke:var(--line); } .tick { stroke:#44484e; }
+.platter { fill:#1a1b1d; stroke:var(--line); stroke-width:2; } .ring { fill:none; stroke:#43474d; }
+.meterbox { fill:#15161a; stroke:var(--line); } .led { fill:#4a4e55; } .led.w { fill:#f4f4f4; }
+.call { fill:none; stroke:var(--hi); stroke-width:1.5; }
+.lbl { fill:var(--dim); font-size:11px; font-weight:600; letter-spacing:.3px; } .lbl.s { font-size:9.5px; }
+.lbl.t { font-size:7.5px; } .lbl.hd { font-size:13px; fill:var(--ink); } .lbl.hi { fill:var(--hi); font-size:12px; }
+.c { cursor:pointer; outline:none; } .c .hit { fill:transparent; } .c text { fill:#fff; font-size:12px; font-weight:700; text-anchor:middle; pointer-events:none; }
+.c .b { stroke:#0b0b0c; stroke-width:1.5; }
+.c[data-s=ok] .b { fill:var(--ok); } .c[data-s=diff] .b { fill:var(--diff); } .c[data-s=gap] .b { fill:var(--gap); }
+.c[data-s=hw] .b { fill:var(--hw); stroke:#6b7078; } .c[data-s=fixed] .b { fill:var(--fixed); }
+.c[data-s=diff] text { fill:#111; }
+.c:hover .b, .c:focus .b { stroke:#fff; stroke-width:2.5; } .c.sel .b { stroke:var(--hi); stroke-width:4; }
+#info { position:sticky; top:10px; background:var(--panel); border:1px solid #3a3d42; border-radius:8px; padding:14px 16px; }
+#info h3 { margin:0 0 2px; font-size:18px; } #info .num { color:var(--hi); margin-right:6px; }
+#info h4 { margin:12px 0 2px; font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--dim); }
+.tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; color:#fff; }
+.tag.ok { background:var(--ok); } .tag.diff { background:var(--diff); color:#111; } .tag.gap { background:var(--gap); }
+.tag.hw { background:var(--hw); border:1px solid #6b7078; } .tag.fixed { background:var(--fixed); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:8px 0 0; font-size:13px; }
+table { border-collapse:collapse; width:100%; font-size:13.5px; } td, th { text-align:left; vertical-align:top; padding:5px 8px; border-top:1px solid #303338; }
+th { color:var(--dim); font-size:11px; letter-spacing:.6px; text-transform:uppercase; } tr:hover td { background:#202226; cursor:pointer; }
+td:first-child { white-space:nowrap; font-weight:700; color:var(--hi); }
+main { padding:0 20px 30px; }
+</style></head><body>
+<header>
+<h1>Numark NS7: the map</h1>
+<p>Every control has the number Numark's own manual gives it. Click a number to see its name, what Numark says it
+does, and what sir-otto does with it today. When something is wrong, say the number: "40 does this, should do that".</p>
+<div class="legend">
+<span><span class="tag ok">built</span> works the way Numark describes</span>
+<span><span class="tag diff">differs</span> built, but not the way Numark / Serato does it</span>
+<span><span class="tag fixed">just fixed</span> changed after a report, please retest</span>
+<span><span class="tag gap">not built</span></span>
+<span><span class="tag hw">inside the NS7</span> nothing for the mapping to do</span>
+</div>
+<p class="dim">"Built" means the mapping has it. It does not mean it has been checked on the hardware: the whole NS7 is being retested.</p>
+</header>
+<div class="wrap">
+<svg viewBox="0 0 1650 1040" role="img" aria-label="Numark NS7 top, front and rear panel"><rect class="panel" x="4" y="4" width="642" height="822" rx="6"/>
+<rect class="strip" x="30" y="35" width="218" height="40" rx="4"/>
+<text class="lbl" x="139" y="28" text-anchor="middle">STRIP SEARCH</text>
+<g class="c" data-id="31" tabindex="0" role="button" aria-label="31"><circle class="hit" cx="139" cy="55" r="22"/><circle class="b" cx="139" cy="55" r="13"/><text x="139" y="59.5">31</text></g>
+<text class="lbl" x="58" y="96" text-anchor="middle">TRACK</text>
+<rect class="part" x="12.0" y="99.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="32" tabindex="0" role="button" aria-label="32"><circle class="hit" cx="32" cy="112" r="22"/><circle class="b" cx="32" cy="112" r="13"/><text x="32" y="116.5">32</text></g>
+<rect class="part" x="63.0" y="99.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="33" tabindex="0" role="button" aria-label="33"><circle class="hit" cx="83" cy="112" r="22"/><circle class="b" cx="83" cy="112" r="13"/><text x="83" y="116.5">33</text></g>
+<text class="lbl" x="335" y="44" text-anchor="middle">LOOP CONTROL</text>
+<rect class="part" x="315.0" y="51.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="21" tabindex="0" role="button" aria-label="21"><circle class="hit" cx="335" cy="64" r="22"/><circle class="b" cx="335" cy="64" r="13"/><text x="335" y="68.5">21</text></g>
+<rect class="part" x="200.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="27" tabindex="0" role="button" aria-label="27"><circle class="hit" cx="220" cy="110" r="22"/><circle class="b" cx="220" cy="110" r="13"/><text x="220" y="114.5">27</text></g>
+<rect class="part" x="257.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="28" tabindex="0" role="button" aria-label="28"><circle class="hit" cx="277" cy="110" r="22"/><circle class="b" cx="277" cy="110" r="13"/><text x="277" y="114.5">28</text></g>
+<text class="lbl" x="421.0" y="92" text-anchor="middle">SHIFT</text>
+<rect class="part" x="372.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="29" tabindex="0" role="button" aria-label="29"><circle class="hit" cx="392" cy="110" r="22"/><circle class="b" cx="392" cy="110" r="13"/><text x="392" y="114.5">29</text></g>
+<rect class="part" x="430.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="30" tabindex="0" role="button" aria-label="30"><circle class="hit" cx="450" cy="110" r="22"/><circle class="b" cx="450" cy="110" r="13"/><text x="450" y="114.5">30</text></g>
+<rect class="part" x="200.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="26" tabindex="0" role="button" aria-label="26"><circle class="hit" cx="220" cy="153" r="22"/><circle class="b" cx="220" cy="153" r="13"/><text x="220" y="157.5">26</text></g>
+<text class="lbl s" x="220" y="136" text-anchor="middle">MANUAL</text>
+<text class="lbl s" x="220" y="181" text-anchor="middle">AUTOLOOP</text>
+<rect class="part" x="257.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="22" tabindex="0" role="button" aria-label="22"><circle class="hit" cx="277" cy="153" r="22"/><circle class="b" cx="277" cy="153" r="13"/><text x="277" y="157.5">22</text></g>
+<text class="lbl s" x="277" y="136" text-anchor="middle">IN</text>
+<text class="lbl s" x="277" y="181" text-anchor="middle">1</text>
+<rect class="part" x="315.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="23" tabindex="0" role="button" aria-label="23"><circle class="hit" cx="335" cy="153" r="22"/><circle class="b" cx="335" cy="153" r="13"/><text x="335" y="157.5">23</text></g>
+<text class="lbl s" x="335" y="136" text-anchor="middle">OUT</text>
+<text class="lbl s" x="335" y="181" text-anchor="middle">2</text>
+<rect class="part" x="372.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="24" tabindex="0" role="button" aria-label="24"><circle class="hit" cx="392" cy="153" r="22"/><circle class="b" cx="392" cy="153" r="13"/><text x="392" y="157.5">24</text></g>
+<text class="lbl s" x="392" y="136" text-anchor="middle">SELECT</text>
+<text class="lbl s" x="392" y="181" text-anchor="middle">4</text>
+<rect class="part" x="430.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="25" tabindex="0" role="button" aria-label="25"><circle class="hit" cx="450" cy="153" r="22"/><circle class="b" cx="450" cy="153" r="13"/><text x="450" y="157.5">25</text></g>
+<text class="lbl s" x="450" y="136" text-anchor="middle">RELOOP</text>
+<text class="lbl s" x="450" y="181" text-anchor="middle">8</text>
+<circle class="part" cx="58" cy="178" r="15"/>
+<text class="lbl" x="58" y="205" text-anchor="middle">TAP</text>
+<g class="c" data-id="34" tabindex="0" role="button" aria-label="34"><circle class="hit" cx="58" cy="178" r="22"/><circle class="b" cx="58" cy="178" r="13"/><text x="58" y="182.5">34</text></g>
+<circle class="part" cx="127" cy="218" r="13"/>
+<text class="lbl s" x="127" y="198" text-anchor="middle">SCRATCH OFF</text>
+<g class="c" data-id="35" tabindex="0" role="button" aria-label="35"><circle class="hit" cx="127" cy="218" r="22"/><circle class="b" cx="127" cy="218" r="13"/><text x="127" y="222.5">35</text></g>
+<circle class="part" cx="175" cy="235" r="15"/>
+<circle class="part" cx="138" cy="262" r="15"/>
+<text class="lbl s" x="196" y="214" text-anchor="middle">START</text>
+<text class="lbl s" x="112" y="286" text-anchor="middle">STOP</text>
+<g class="c" data-id="17" tabindex="0" role="button" aria-label="17"><circle class="hit" cx="157" cy="248" r="22"/><circle class="b" cx="157" cy="248" r="13"/><text x="157" y="252.5">17</text></g>
+<rect class="part" x="38" y="240" width="40" height="62" rx="4"/>
+<text class="lbl s" x="58" y="232" text-anchor="middle">BLEEP</text>
+<text class="lbl s" x="58" y="316" text-anchor="middle">REVERSE</text>
+<g class="c" data-id="18" tabindex="0" role="button" aria-label="18"><circle class="hit" cx="58" cy="271" r="22"/><circle class="b" cx="58" cy="271" r="13"/><text x="58" y="275.5">18</text></g>
+<circle class="part" cx="58" cy="363" r="13"/>
+<text class="lbl s" x="58" y="344" text-anchor="middle">KEYLOCK</text>
+<g class="c" data-id="36" tabindex="0" role="button" aria-label="36"><circle class="hit" cx="58" cy="363" r="22"/><circle class="b" cx="58" cy="363" r="13"/><text x="58" y="367.5">36</text></g>
+<circle class="part" cx="58" cy="406" r="13"/>
+<text class="lbl s" x="58" y="387" text-anchor="middle">RANGE</text>
+<g class="c" data-id="37" tabindex="0" role="button" aria-label="37"><circle class="hit" cx="58" cy="406" r="22"/><circle class="b" cx="58" cy="406" r="13"/><text x="58" y="410.5">37</text></g>
+<rect class="slot" x="54" y="450" width="8" height="250" rx="2"/>
+<line class="tick" x1="34" y1="455" x2="82" y2="455"/>
+<line class="tick" x1="34" y1="475" x2="82" y2="475"/>
+<line class="tick" x1="34" y1="495" x2="82" y2="495"/>
+<line class="tick" x1="34" y1="515" x2="82" y2="515"/>
+<line class="tick" x1="34" y1="535" x2="82" y2="535"/>
+<line class="tick" x1="34" y1="555" x2="82" y2="555"/>
+<line class="tick" x1="34" y1="575" x2="82" y2="575"/>
+<line class="tick" x1="34" y1="595" x2="82" y2="595"/>
+<line class="tick" x1="34" y1="615" x2="82" y2="615"/>
+<line class="tick" x1="34" y1="635" x2="82" y2="635"/>
+<line class="tick" x1="34" y1="655" x2="82" y2="655"/>
+<line class="tick" x1="34" y1="675" x2="82" y2="675"/>
+<line class="tick" x1="34" y1="695" x2="82" y2="695"/>
+<rect class="part" x="36" y="668" width="44" height="22" rx="3"/>
+<g class="c" data-id="38" tabindex="0" role="button" aria-label="38"><circle class="hit" cx="58" cy="550" r="22"/><circle class="b" cx="58" cy="550" r="13"/><text x="58" y="554.5">38</text></g>
+<circle class="led" cx="98" cy="575" r="4"/>
+<text class="lbl s" x="120" y="579" text-anchor="middle">0%</text>
+<text class="lbl s" x="58" y="727" text-anchor="middle">PITCH BEND</text>
+<rect class="part" x="12" y="734" width="92" height="28" rx="3"/>
+<text class="lbl" x="26" y="753" text-anchor="middle">-</text>
+<text class="lbl" x="90" y="753" text-anchor="middle">+</text>
+<g class="c" data-id="39" tabindex="0" role="button" aria-label="39"><circle class="hit" cx="58" cy="748" r="22"/><circle class="b" cx="58" cy="748" r="13"/><text x="58" y="752.5">39</text></g>
+<circle class="platter" cx="335" cy="430" r="222"/>
+<circle class="ring" cx="335" cy="430" r="203"/>
+<circle class="ring" cx="335" cy="430" r="88"/>
+<circle class="ring" cx="335" cy="430" r="30"/>
+<g class="c" data-id="13" tabindex="0" role="button" aria-label="13"><circle class="hit" cx="435" cy="340" r="22"/><circle class="b" cx="435" cy="340" r="13"/><text x="435" y="344.5">13</text></g>
+<rect class="part" x="162.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="19" tabindex="0" role="button" aria-label="19"><circle class="hit" cx="182" cy="701" r="22"/><circle class="b" cx="182" cy="701" r="13"/><text x="182" y="705.5">19</text></g>
+<text class="lbl s" x="219.0" y="705" text-anchor="middle">HOT</text>
+<rect class="part" x="236.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="256" cy="701" r="22"/><circle class="b" cx="256" cy="701" r="13"/><text x="256" y="705.5">20</text></g>
+<text class="lbl s" x="256" y="728" text-anchor="middle">1</text>
+<rect class="part" x="293.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="313" cy="701" r="22"/><circle class="b" cx="313" cy="701" r="13"/><text x="313" y="705.5">20</text></g>
+<text class="lbl s" x="313" y="728" text-anchor="middle">2</text>
+<rect class="part" x="351.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="371" cy="701" r="22"/><circle class="b" cx="371" cy="701" r="13"/><text x="371" y="705.5">20</text></g>
+<text class="lbl s" x="371" y="728" text-anchor="middle">3</text>
+<rect class="part" x="408.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="428" cy="701" r="22"/><circle class="b" cx="428" cy="701" r="13"/><text x="428" y="705.5">20</text></g>
+<text class="lbl s" x="428" y="728" text-anchor="middle">4</text>
+<rect class="part" x="466.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="486" cy="701" r="22"/><circle class="b" cx="486" cy="701" r="13"/><text x="486" y="705.5">20</text></g>
+<text class="lbl s" x="486" y="728" text-anchor="middle">5</text>
+<rect class="part" x="209.0" y="753.0" width="72" height="50" rx="3"/>
+<text class="lbl" x="245" y="746" text-anchor="middle">SYNC</text>
+<g class="c" data-id="16" tabindex="0" role="button" aria-label="16"><circle class="hit" cx="245" cy="778" r="22"/><circle class="b" cx="245" cy="778" r="13"/><text x="245" y="782.5">16</text></g>
+<rect class="part" x="296.0" y="753.0" width="72" height="50" rx="3"/>
+<text class="lbl" x="332" y="746" text-anchor="middle">CUE</text>
+<g class="c" data-id="15" tabindex="0" role="button" aria-label="15"><circle class="hit" cx="332" cy="778" r="22"/><circle class="b" cx="332" cy="778" r="13"/><text x="332" y="782.5">15</text></g>
+<rect class="part" x="384.0" y="753.0" width="72" height="50" rx="3"/>
+<text class="lbl" x="420" y="746" text-anchor="middle">PLAY</text>
+<g class="c" data-id="14" tabindex="0" role="button" aria-label="14"><circle class="hit" cx="420" cy="778" r="22"/><circle class="b" cx="420" cy="778" r="13"/><text x="420" y="782.5">14</text></g>
+<rect class="panel" x="652" y="4" width="346" height="822" rx="6"/>
+<circle class="part" cx="825" cy="53" r="21"/>
+<g class="c" data-id="41" tabindex="0" role="button" aria-label="41"><circle class="hit" cx="825" cy="53" r="22"/><circle class="b" cx="825" cy="53" r="13"/><text x="825" y="57.5">41</text></g>
+<rect class="part" x="717.0" y="51.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="42" tabindex="0" role="button" aria-label="42"><circle class="hit" cx="737" cy="64" r="22"/><circle class="b" cx="737" cy="64" r="13"/><text x="737" y="68.5">42</text></g>
+<rect class="part" x="892.0" y="51.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="42" tabindex="0" role="button" aria-label="42"><circle class="hit" cx="912" cy="64" r="22"/><circle class="b" cx="912" cy="64" r="13"/><text x="912" y="68.5">42</text></g>
+<rect class="part" x="717.0" y="95.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="43" tabindex="0" role="button" aria-label="43"><circle class="hit" cx="737" cy="108" r="22"/><circle class="b" cx="737" cy="108" r="13"/><text x="737" y="112.5">43</text></g>
+<text class="lbl s" x="737" y="91" text-anchor="middle">CRATES</text>
+<rect class="part" x="805.0" y="95.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="44" tabindex="0" role="button" aria-label="44"><circle class="hit" cx="825" cy="108" r="22"/><circle class="b" cx="825" cy="108" r="13"/><text x="825" y="112.5">44</text></g>
+<text class="lbl s" x="825" y="91" text-anchor="middle">PREPARE</text>
+<rect class="part" x="892.0" y="95.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="45" tabindex="0" role="button" aria-label="45"><circle class="hit" cx="912" cy="108" r="22"/><circle class="b" cx="912" cy="108" r="13"/><text x="912" y="112.5">45</text></g>
+<text class="lbl s" x="912" y="91" text-anchor="middle">FILES</text>
+<rect class="part" x="717.0" y="143.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="46" tabindex="0" role="button" aria-label="46"><circle class="hit" cx="737" cy="156" r="22"/><circle class="b" cx="737" cy="156" r="13"/><text x="737" y="160.5">46</text></g>
+<text class="lbl s" x="737" y="139" text-anchor="middle">LOAD A</text>
+<rect class="part" x="805.0" y="143.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="47" tabindex="0" role="button" aria-label="47"><circle class="hit" cx="825" cy="156" r="22"/><circle class="b" cx="825" cy="156" r="13"/><text x="825" y="160.5">47</text></g>
+<text class="lbl s" x="825" y="139" text-anchor="middle">LOAD PREP</text>
+<rect class="part" x="892.0" y="143.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="46" tabindex="0" role="button" aria-label="46"><circle class="hit" cx="912" cy="156" r="22"/><circle class="b" cx="912" cy="156" r="13"/><text x="912" y="160.5">46</text></g>
+<text class="lbl s" x="912" y="139" text-anchor="middle">LOAD B</text>
+<rect class="meterbox" x="744" y="196" width="162" height="30" rx="5"/>
+<rect class="led" x="752.0" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="765.4" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="778.8" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="792.2" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="805.6" y="205" width="9" height="12" rx="1"/>
+<rect class="led w" x="819.0" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="832.4" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="845.8" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="859.2" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="872.6" y="205" width="9" height="12" rx="1"/>
+<rect class="led" x="886.0" y="205" width="9" height="12" rx="1"/>
+<g class="c" data-id="40" tabindex="0" role="button" aria-label="40"><circle class="hit" cx="931" cy="211" r="22"/><circle class="b" cx="931" cy="211" r="13"/><text x="931" y="215.5">40</text></g>
+<path class="call" d="M931 232 L931 240 L719 240 L719 232"/>
+<text class="lbl hi" x="825" y="254" text-anchor="middle">BPM METER: the lights over MASTER</text>
+<circle class="part" cx="715" cy="290" r="17"/>
+<text class="lbl" x="715" y="320" text-anchor="middle">GAIN</text>
+<g class="c" data-id="1" tabindex="0" role="button" aria-label="1"><circle class="hit" cx="715" cy="290" r="22"/><circle class="b" cx="715" cy="290" r="13"/><text x="715" y="294.5">1</text></g>
+<circle class="part" cx="715" cy="358" r="17"/>
+<text class="lbl" x="715" y="388" text-anchor="middle">TREBLE</text>
+<g class="c" data-id="2" tabindex="0" role="button" aria-label="2"><circle class="hit" cx="715" cy="358" r="22"/><circle class="b" cx="715" cy="358" r="13"/><text x="715" y="362.5">2</text></g>
+<circle class="part" cx="715" cy="425" r="17"/>
+<text class="lbl" x="715" y="455" text-anchor="middle">MID</text>
+<g class="c" data-id="3" tabindex="0" role="button" aria-label="3"><circle class="hit" cx="715" cy="425" r="22"/><circle class="b" cx="715" cy="425" r="13"/><text x="715" y="429.5">3</text></g>
+<circle class="part" cx="715" cy="492" r="17"/>
+<text class="lbl" x="715" y="522" text-anchor="middle">BASS</text>
+<g class="c" data-id="4" tabindex="0" role="button" aria-label="4"><circle class="hit" cx="715" cy="492" r="22"/><circle class="b" cx="715" cy="492" r="13"/><text x="715" y="496.5">4</text></g>
+<rect class="slot" x="711" y="560" width="8" height="130" rx="2"/>
+<rect class="part" x="693" y="612" width="44" height="20" rx="3"/>
+<g class="c" data-id="5" tabindex="0" role="button" aria-label="5"><circle class="hit" cx="715" cy="660" r="22"/><circle class="b" cx="715" cy="660" r="13"/><text x="715" y="664.5">5</text></g>
+<circle class="part" cx="933" cy="290" r="17"/>
+<text class="lbl" x="933" y="320" text-anchor="middle">GAIN</text>
+<g class="c" data-id="1" tabindex="0" role="button" aria-label="1"><circle class="hit" cx="933" cy="290" r="22"/><circle class="b" cx="933" cy="290" r="13"/><text x="933" y="294.5">1</text></g>
+<circle class="part" cx="933" cy="358" r="17"/>
+<text class="lbl" x="933" y="388" text-anchor="middle">TREBLE</text>
+<g class="c" data-id="2" tabindex="0" role="button" aria-label="2"><circle class="hit" cx="933" cy="358" r="22"/><circle class="b" cx="933" cy="358" r="13"/><text x="933" y="362.5">2</text></g>
+<circle class="part" cx="933" cy="425" r="17"/>
+<text class="lbl" x="933" y="455" text-anchor="middle">MID</text>
+<g class="c" data-id="3" tabindex="0" role="button" aria-label="3"><circle class="hit" cx="933" cy="425" r="22"/><circle class="b" cx="933" cy="425" r="13"/><text x="933" y="429.5">3</text></g>
+<circle class="part" cx="933" cy="492" r="17"/>
+<text class="lbl" x="933" y="522" text-anchor="middle">BASS</text>
+<g class="c" data-id="4" tabindex="0" role="button" aria-label="4"><circle class="hit" cx="933" cy="492" r="22"/><circle class="b" cx="933" cy="492" r="13"/><text x="933" y="496.5">4</text></g>
+<rect class="slot" x="929" y="560" width="8" height="130" rx="2"/>
+<rect class="part" x="911" y="612" width="44" height="20" rx="3"/>
+<g class="c" data-id="5" tabindex="0" role="button" aria-label="5"><circle class="hit" cx="933" cy="660" r="22"/><circle class="b" cx="933" cy="660" r="13"/><text x="933" y="664.5">5</text></g>
+<circle class="part" cx="825" cy="290" r="17"/>
+<text class="lbl" x="825" y="320" text-anchor="middle">MASTER</text>
+<g class="c" data-id="7" tabindex="0" role="button" aria-label="7"><circle class="hit" cx="825" cy="290" r="22"/><circle class="b" cx="825" cy="290" r="13"/><text x="825" y="294.5">7</text></g>
+<circle class="part" cx="825" cy="358" r="17"/>
+<text class="lbl" x="825" y="388" text-anchor="middle">BOOTH</text>
+<g class="c" data-id="8" tabindex="0" role="button" aria-label="8"><circle class="hit" cx="825" cy="358" r="22"/><circle class="b" cx="825" cy="358" r="13"/><text x="825" y="362.5">8</text></g>
+<rect class="slot" x="785" y="421" width="80" height="8" rx="2"/>
+<rect class="part" x="836" y="412" width="18" height="26" rx="3"/>
+<g class="c" data-id="9" tabindex="0" role="button" aria-label="9"><circle class="hit" cx="812" cy="425" r="22"/><circle class="b" cx="812" cy="425" r="13"/><text x="812" y="429.5">9</text></g>
+<text class="lbl s" x="770" y="429" text-anchor="middle">CH1</text>
+<text class="lbl s" x="881" y="429" text-anchor="middle">CH2</text>
+<text class="lbl s" x="825" y="462" text-anchor="middle">HEADPHONE MODE</text>
+<rect class="part" x="805" y="468" width="40" height="18" rx="3"/>
+<g class="c" data-id="10" tabindex="0" role="button" aria-label="10"><circle class="hit" cx="825" cy="477" r="22"/><circle class="b" cx="825" cy="477" r="13"/><text x="825" y="481.5">10</text></g>
+<rect class="meterbox" x="778" y="506" width="94" height="206" rx="4"/>
+<text class="lbl s" x="825" y="522" text-anchor="middle">METER MODE</text>
+<rect class="part" x="805" y="528" width="40" height="18" rx="3"/>
+<g class="c" data-id="11" tabindex="0" role="button" aria-label="11"><circle class="hit" cx="825" cy="537" r="22"/><circle class="b" cx="825" cy="537" r="13"/><text x="825" y="541.5">11</text></g>
+<rect class="led" x="803" y="560" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="572" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="584" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="596" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="608" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="620" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="632" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="644" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="656" width="9" height="8" rx="1"/>
+<rect class="led" x="803" y="668" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="560" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="572" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="584" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="596" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="608" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="620" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="632" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="644" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="656" width="9" height="8" rx="1"/>
+<rect class="led" x="838" y="668" width="9" height="8" rx="1"/>
+<g class="c" data-id="12" tabindex="0" role="button" aria-label="12"><circle class="hit" cx="825" cy="622" r="22"/><circle class="b" cx="825" cy="622" r="13"/><text x="825" y="626.5">12</text></g>
+<text class="lbl t" x="825" y="705" text-anchor="middle">FSTART A · REVERSE · FSTART B</text>
+<rect class="slot" x="770" y="763" width="110" height="8" rx="2"/>
+<rect class="part" x="858" y="752" width="20" height="30" rx="3"/>
+<g class="c" data-id="6" tabindex="0" role="button" aria-label="6"><circle class="hit" cx="812" cy="767" r="22"/><circle class="b" cx="812" cy="767" r="13"/><text x="812" y="771.5">6</text></g>
+<text class="lbl s" x="825" y="800" text-anchor="middle">CROSSFADER</text>
+<rect class="panel" x="1004" y="4" width="642" height="822" rx="6"/>
+<rect class="strip" x="1400" y="35" width="218" height="40" rx="4"/>
+<text class="lbl" x="1509" y="28" text-anchor="middle">STRIP SEARCH</text>
+<g class="c" data-id="31" tabindex="0" role="button" aria-label="31"><circle class="hit" cx="1509" cy="55" r="22"/><circle class="b" cx="1509" cy="55" r="13"/><text x="1509" y="59.5">31</text></g>
+<text class="lbl" x="1592" y="96" text-anchor="middle">TRACK</text>
+<rect class="part" x="1542.0" y="99.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="32" tabindex="0" role="button" aria-label="32"><circle class="hit" cx="1562" cy="112" r="22"/><circle class="b" cx="1562" cy="112" r="13"/><text x="1562" y="116.5">32</text></g>
+<rect class="part" x="1593.0" y="99.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="33" tabindex="0" role="button" aria-label="33"><circle class="hit" cx="1613" cy="112" r="22"/><circle class="b" cx="1613" cy="112" r="13"/><text x="1613" y="116.5">33</text></g>
+<text class="lbl" x="1312" y="44" text-anchor="middle">LOOP CONTROL</text>
+<rect class="part" x="1292.0" y="51.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="21" tabindex="0" role="button" aria-label="21"><circle class="hit" cx="1312" cy="64" r="22"/><circle class="b" cx="1312" cy="64" r="13"/><text x="1312" y="68.5">21</text></g>
+<rect class="part" x="1178.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="27" tabindex="0" role="button" aria-label="27"><circle class="hit" cx="1198" cy="110" r="22"/><circle class="b" cx="1198" cy="110" r="13"/><text x="1198" y="114.5">27</text></g>
+<rect class="part" x="1235.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="28" tabindex="0" role="button" aria-label="28"><circle class="hit" cx="1255" cy="110" r="22"/><circle class="b" cx="1255" cy="110" r="13"/><text x="1255" y="114.5">28</text></g>
+<text class="lbl" x="1399.0" y="92" text-anchor="middle">SHIFT</text>
+<rect class="part" x="1350.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="29" tabindex="0" role="button" aria-label="29"><circle class="hit" cx="1370" cy="110" r="22"/><circle class="b" cx="1370" cy="110" r="13"/><text x="1370" y="114.5">29</text></g>
+<rect class="part" x="1408.0" y="97.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="30" tabindex="0" role="button" aria-label="30"><circle class="hit" cx="1428" cy="110" r="22"/><circle class="b" cx="1428" cy="110" r="13"/><text x="1428" y="114.5">30</text></g>
+<rect class="part" x="1178.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="26" tabindex="0" role="button" aria-label="26"><circle class="hit" cx="1198" cy="153" r="22"/><circle class="b" cx="1198" cy="153" r="13"/><text x="1198" y="157.5">26</text></g>
+<text class="lbl s" x="1198" y="136" text-anchor="middle">MANUAL</text>
+<text class="lbl s" x="1198" y="181" text-anchor="middle">AUTOLOOP</text>
+<rect class="part" x="1235.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="22" tabindex="0" role="button" aria-label="22"><circle class="hit" cx="1255" cy="153" r="22"/><circle class="b" cx="1255" cy="153" r="13"/><text x="1255" y="157.5">22</text></g>
+<text class="lbl s" x="1255" y="136" text-anchor="middle">IN</text>
+<text class="lbl s" x="1255" y="181" text-anchor="middle">1</text>
+<rect class="part" x="1293.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="23" tabindex="0" role="button" aria-label="23"><circle class="hit" cx="1313" cy="153" r="22"/><circle class="b" cx="1313" cy="153" r="13"/><text x="1313" y="157.5">23</text></g>
+<text class="lbl s" x="1313" y="136" text-anchor="middle">OUT</text>
+<text class="lbl s" x="1313" y="181" text-anchor="middle">2</text>
+<rect class="part" x="1350.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="24" tabindex="0" role="button" aria-label="24"><circle class="hit" cx="1370" cy="153" r="22"/><circle class="b" cx="1370" cy="153" r="13"/><text x="1370" y="157.5">24</text></g>
+<text class="lbl s" x="1370" y="136" text-anchor="middle">SELECT</text>
+<text class="lbl s" x="1370" y="181" text-anchor="middle">4</text>
+<rect class="part" x="1408.0" y="140.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="25" tabindex="0" role="button" aria-label="25"><circle class="hit" cx="1428" cy="153" r="22"/><circle class="b" cx="1428" cy="153" r="13"/><text x="1428" y="157.5">25</text></g>
+<text class="lbl s" x="1428" y="136" text-anchor="middle">RELOOP</text>
+<text class="lbl s" x="1428" y="181" text-anchor="middle">8</text>
+<circle class="part" cx="1592" cy="178" r="15"/>
+<text class="lbl" x="1592" y="205" text-anchor="middle">TAP</text>
+<g class="c" data-id="34" tabindex="0" role="button" aria-label="34"><circle class="hit" cx="1592" cy="178" r="22"/><circle class="b" cx="1592" cy="178" r="13"/><text x="1592" y="182.5">34</text></g>
+<circle class="part" cx="1523" cy="218" r="13"/>
+<text class="lbl s" x="1523" y="198" text-anchor="middle">SCRATCH OFF</text>
+<g class="c" data-id="35" tabindex="0" role="button" aria-label="35"><circle class="hit" cx="1523" cy="218" r="22"/><circle class="b" cx="1523" cy="218" r="13"/><text x="1523" y="222.5">35</text></g>
+<circle class="part" cx="1475" cy="235" r="15"/>
+<circle class="part" cx="1512" cy="262" r="15"/>
+<text class="lbl s" x="1454" y="214" text-anchor="middle">START</text>
+<text class="lbl s" x="1538" y="286" text-anchor="middle">STOP</text>
+<g class="c" data-id="17" tabindex="0" role="button" aria-label="17"><circle class="hit" cx="1493" cy="248" r="22"/><circle class="b" cx="1493" cy="248" r="13"/><text x="1493" y="252.5">17</text></g>
+<rect class="part" x="1572" y="240" width="40" height="62" rx="4"/>
+<text class="lbl s" x="1592" y="232" text-anchor="middle">BLEEP</text>
+<text class="lbl s" x="1592" y="316" text-anchor="middle">REVERSE</text>
+<g class="c" data-id="18" tabindex="0" role="button" aria-label="18"><circle class="hit" cx="1592" cy="271" r="22"/><circle class="b" cx="1592" cy="271" r="13"/><text x="1592" y="275.5">18</text></g>
+<circle class="part" cx="1592" cy="363" r="13"/>
+<text class="lbl s" x="1592" y="344" text-anchor="middle">KEYLOCK</text>
+<g class="c" data-id="36" tabindex="0" role="button" aria-label="36"><circle class="hit" cx="1592" cy="363" r="22"/><circle class="b" cx="1592" cy="363" r="13"/><text x="1592" y="367.5">36</text></g>
+<circle class="part" cx="1592" cy="406" r="13"/>
+<text class="lbl s" x="1592" y="387" text-anchor="middle">RANGE</text>
+<g class="c" data-id="37" tabindex="0" role="button" aria-label="37"><circle class="hit" cx="1592" cy="406" r="22"/><circle class="b" cx="1592" cy="406" r="13"/><text x="1592" y="410.5">37</text></g>
+<rect class="slot" x="1588" y="450" width="8" height="250" rx="2"/>
+<line class="tick" x1="1568" y1="455" x2="1616" y2="455"/>
+<line class="tick" x1="1568" y1="475" x2="1616" y2="475"/>
+<line class="tick" x1="1568" y1="495" x2="1616" y2="495"/>
+<line class="tick" x1="1568" y1="515" x2="1616" y2="515"/>
+<line class="tick" x1="1568" y1="535" x2="1616" y2="535"/>
+<line class="tick" x1="1568" y1="555" x2="1616" y2="555"/>
+<line class="tick" x1="1568" y1="575" x2="1616" y2="575"/>
+<line class="tick" x1="1568" y1="595" x2="1616" y2="595"/>
+<line class="tick" x1="1568" y1="615" x2="1616" y2="615"/>
+<line class="tick" x1="1568" y1="635" x2="1616" y2="635"/>
+<line class="tick" x1="1568" y1="655" x2="1616" y2="655"/>
+<line class="tick" x1="1568" y1="675" x2="1616" y2="675"/>
+<line class="tick" x1="1568" y1="695" x2="1616" y2="695"/>
+<rect class="part" x="1570" y="668" width="44" height="22" rx="3"/>
+<g class="c" data-id="38" tabindex="0" role="button" aria-label="38"><circle class="hit" cx="1592" cy="550" r="22"/><circle class="b" cx="1592" cy="550" r="13"/><text x="1592" y="554.5">38</text></g>
+<circle class="led" cx="1552" cy="575" r="4"/>
+<text class="lbl s" x="1530" y="579" text-anchor="middle">0%</text>
+<text class="lbl s" x="1592" y="727" text-anchor="middle">PITCH BEND</text>
+<rect class="part" x="1546" y="734" width="92" height="28" rx="3"/>
+<text class="lbl" x="1560" y="753" text-anchor="middle">-</text>
+<text class="lbl" x="1624" y="753" text-anchor="middle">+</text>
+<g class="c" data-id="39" tabindex="0" role="button" aria-label="39"><circle class="hit" cx="1592" cy="748" r="22"/><circle class="b" cx="1592" cy="748" r="13"/><text x="1592" y="752.5">39</text></g>
+<circle class="platter" cx="1315" cy="430" r="222"/>
+<circle class="ring" cx="1315" cy="430" r="203"/>
+<circle class="ring" cx="1315" cy="430" r="88"/>
+<circle class="ring" cx="1315" cy="430" r="30"/>
+<g class="c" data-id="13" tabindex="0" role="button" aria-label="13"><circle class="hit" cx="1215" cy="340" r="22"/><circle class="b" cx="1215" cy="340" r="13"/><text x="1215" y="344.5">13</text></g>
+<rect class="part" x="1142.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="19" tabindex="0" role="button" aria-label="19"><circle class="hit" cx="1162" cy="701" r="22"/><circle class="b" cx="1162" cy="701" r="13"/><text x="1162" y="705.5">19</text></g>
+<text class="lbl s" x="1199.0" y="705" text-anchor="middle">HOT</text>
+<rect class="part" x="1216.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="1236" cy="701" r="22"/><circle class="b" cx="1236" cy="701" r="13"/><text x="1236" y="705.5">20</text></g>
+<text class="lbl s" x="1236" y="728" text-anchor="middle">1</text>
+<rect class="part" x="1273.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="1293" cy="701" r="22"/><circle class="b" cx="1293" cy="701" r="13"/><text x="1293" y="705.5">20</text></g>
+<text class="lbl s" x="1293" y="728" text-anchor="middle">2</text>
+<rect class="part" x="1331.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="1351" cy="701" r="22"/><circle class="b" cx="1351" cy="701" r="13"/><text x="1351" y="705.5">20</text></g>
+<text class="lbl s" x="1351" y="728" text-anchor="middle">3</text>
+<rect class="part" x="1388.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="1408" cy="701" r="22"/><circle class="b" cx="1408" cy="701" r="13"/><text x="1408" y="705.5">20</text></g>
+<text class="lbl s" x="1408" y="728" text-anchor="middle">4</text>
+<rect class="part" x="1446.0" y="688.0" width="40" height="26" rx="3"/>
+<g class="c" data-id="20" tabindex="0" role="button" aria-label="20"><circle class="hit" cx="1466" cy="701" r="22"/><circle class="b" cx="1466" cy="701" r="13"/><text x="1466" y="705.5">20</text></g>
+<text class="lbl s" x="1466" y="728" text-anchor="middle">5</text>
+<rect class="part" x="1189.0" y="753.0" width="72" height="50" rx="3"/>
+<text class="lbl" x="1225" y="746" text-anchor="middle">SYNC</text>
+<g class="c" data-id="16" tabindex="0" role="button" aria-label="16"><circle class="hit" cx="1225" cy="778" r="22"/><circle class="b" cx="1225" cy="778" r="13"/><text x="1225" y="782.5">16</text></g>
+<rect class="part" x="1276.0" y="753.0" width="72" height="50" rx="3"/>
+<text class="lbl" x="1312" y="746" text-anchor="middle">CUE</text>
+<g class="c" data-id="15" tabindex="0" role="button" aria-label="15"><circle class="hit" cx="1312" cy="778" r="22"/><circle class="b" cx="1312" cy="778" r="13"/><text x="1312" y="782.5">15</text></g>
+<rect class="part" x="1364.0" y="753.0" width="72" height="50" rx="3"/>
+<text class="lbl" x="1400" y="746" text-anchor="middle">PLAY</text>
+<g class="c" data-id="14" tabindex="0" role="button" aria-label="14"><circle class="hit" cx="1400" cy="778" r="22"/><circle class="b" cx="1400" cy="778" r="13"/><text x="1400" y="782.5">14</text></g>
+<rect class="panel" x="4" y="846" width="1642" height="86" rx="6"/>
+<text class="lbl hd" x="18" y="866" text-anchor="start">FRONT</text>
+<circle class="part" cx="121.2" cy="892" r="15"/>
+<g class="c" data-id="F1" tabindex="0" role="button" aria-label="F1"><circle class="hit" cx="121.2" cy="892" r="22"/><circle class="b" cx="121.2" cy="892" r="13"/><text x="121.2" y="896.5">F1</text></g>
+<text class="lbl s" x="121.2" y="925" text-anchor="middle">MIC</text>
+<circle class="part" cx="213.0" cy="892" r="15"/>
+<g class="c" data-id="F2" tabindex="0" role="button" aria-label="F2"><circle class="hit" cx="213.0" cy="892" r="22"/><circle class="b" cx="213.0" cy="892" r="13"/><text x="213.0" y="896.5">F2</text></g>
+<text class="lbl s" x="213.0" y="925" text-anchor="middle">AUX</text>
+<circle class="part" cx="304.8" cy="892" r="15"/>
+<g class="c" data-id="F3" tabindex="0" role="button" aria-label="F3"><circle class="hit" cx="304.8" cy="892" r="22"/><circle class="b" cx="304.8" cy="892" r="13"/><text x="304.8" y="896.5">F3</text></g>
+<text class="lbl s" x="304.8" y="925" text-anchor="middle">MIC/AUX ON</text>
+<circle class="part" cx="396.6" cy="892" r="15"/>
+<g class="c" data-id="F4" tabindex="0" role="button" aria-label="F4"><circle class="hit" cx="396.6" cy="892" r="22"/><circle class="b" cx="396.6" cy="892" r="13"/><text x="396.6" y="896.5">F4</text></g>
+<text class="lbl s" x="396.6" y="925" text-anchor="middle">GAIN</text>
+<circle class="part" cx="488.40000000000003" cy="892" r="15"/>
+<g class="c" data-id="F5" tabindex="0" role="button" aria-label="F5"><circle class="hit" cx="488.40000000000003" cy="892" r="22"/><circle class="b" cx="488.40000000000003" cy="892" r="13"/><text x="488.40000000000003" y="896.5">F5</text></g>
+<text class="lbl s" x="488.40000000000003" y="925" text-anchor="middle">BASS</text>
+<circle class="part" cx="580.2" cy="892" r="15"/>
+<g class="c" data-id="F6" tabindex="0" role="button" aria-label="F6"><circle class="hit" cx="580.2" cy="892" r="22"/><circle class="b" cx="580.2" cy="892" r="13"/><text x="580.2" y="896.5">F6</text></g>
+<text class="lbl s" x="580.2" y="925" text-anchor="middle">TREBLE</text>
+<circle class="part" cx="702.6" cy="892" r="15"/>
+<g class="c" data-id="F7" tabindex="0" role="button" aria-label="F7"><circle class="hit" cx="702.6" cy="892" r="22"/><circle class="b" cx="702.6" cy="892" r="13"/><text x="702.6" y="896.5">F7</text></g>
+<text class="lbl s" x="702.6" y="925" text-anchor="middle">FADER START</text>
+<circle class="part" cx="809.6999999999999" cy="892" r="15"/>
+<g class="c" data-id="F8" tabindex="0" role="button" aria-label="F8"><circle class="hit" cx="809.6999999999999" cy="892" r="22"/><circle class="b" cx="809.6999999999999" cy="892" r="13"/><text x="809.6999999999999" y="896.5">F8</text></g>
+<text class="lbl s" x="809.6999999999999" y="925" text-anchor="middle">MOTOR TORQUE</text>
+<circle class="part" cx="916.8000000000001" cy="892" r="15"/>
+<g class="c" data-id="F9" tabindex="0" role="button" aria-label="F9"><circle class="hit" cx="916.8000000000001" cy="892" r="22"/><circle class="b" cx="916.8000000000001" cy="892" r="13"/><text x="916.8000000000001" y="896.5">F9</text></g>
+<text class="lbl s" x="916.8000000000001" y="925" text-anchor="middle">XF CONTOUR</text>
+<circle class="part" cx="1023.9" cy="892" r="15"/>
+<g class="c" data-id="F10" tabindex="0" role="button" aria-label="F10"><circle class="hit" cx="1023.9" cy="892" r="22"/><circle class="b" cx="1023.9" cy="892" r="13"/><text x="1023.9" y="896.5">F10</text></g>
+<text class="lbl s" x="1023.9" y="925" text-anchor="middle">XF REVERSE</text>
+<circle class="part" cx="1131.0" cy="892" r="15"/>
+<g class="c" data-id="F7" tabindex="0" role="button" aria-label="F7"><circle class="hit" cx="1131.0" cy="892" r="22"/><circle class="b" cx="1131.0" cy="892" r="13"/><text x="1131.0" y="896.5">F7</text></g>
+<text class="lbl s" x="1131.0" y="925" text-anchor="middle">FADER START</text>
+<circle class="part" cx="1375.8" cy="892" r="15"/>
+<g class="c" data-id="F11" tabindex="0" role="button" aria-label="F11"><circle class="hit" cx="1375.8" cy="892" r="22"/><circle class="b" cx="1375.8" cy="892" r="13"/><text x="1375.8" y="896.5">F11</text></g>
+<text class="lbl s" x="1375.8" y="925" text-anchor="middle">HEADPHONES</text>
+<circle class="part" cx="1513.5" cy="892" r="15"/>
+<g class="c" data-id="F12" tabindex="0" role="button" aria-label="F12"><circle class="hit" cx="1513.5" cy="892" r="22"/><circle class="b" cx="1513.5" cy="892" r="13"/><text x="1513.5" y="896.5">F12</text></g>
+<text class="lbl s" x="1513.5" y="925" text-anchor="middle">PHONES VOL</text>
+<rect class="panel" x="4" y="946" width="1642" height="86" rx="6"/>
+<text class="lbl hd" x="18" y="966" text-anchor="start">REAR</text>
+<circle class="part" cx="182.4" cy="992" r="15"/>
+<g class="c" data-id="R1" tabindex="0" role="button" aria-label="R1"><circle class="hit" cx="182.4" cy="992" r="22"/><circle class="b" cx="182.4" cy="992" r="13"/><text x="182.4" y="996.5">R1</text></g>
+<text class="lbl s" x="182.4" y="1025" text-anchor="middle">USB</text>
+<circle class="part" cx="335.4" cy="992" r="15"/>
+<g class="c" data-id="R2" tabindex="0" role="button" aria-label="R2"><circle class="hit" cx="335.4" cy="992" r="22"/><circle class="b" cx="335.4" cy="992" r="13"/><text x="335.4" y="996.5">R2</text></g>
+<text class="lbl s" x="335.4" y="1025" text-anchor="middle">MASTER XLR</text>
+<circle class="part" cx="488.40000000000003" cy="992" r="15"/>
+<g class="c" data-id="R3" tabindex="0" role="button" aria-label="R3"><circle class="hit" cx="488.40000000000003" cy="992" r="22"/><circle class="b" cx="488.40000000000003" cy="992" r="13"/><text x="488.40000000000003" y="996.5">R3</text></g>
+<text class="lbl s" x="488.40000000000003" y="1025" text-anchor="middle">MASTER RCA</text>
+<circle class="part" cx="641.4" cy="992" r="15"/>
+<g class="c" data-id="R4" tabindex="0" role="button" aria-label="R4"><circle class="hit" cx="641.4" cy="992" r="22"/><circle class="b" cx="641.4" cy="992" r="13"/><text x="641.4" y="996.5">R4</text></g>
+<text class="lbl s" x="641.4" y="1025" text-anchor="middle">BOOTH RCA</text>
+<circle class="part" cx="1345.2" cy="992" r="15"/>
+<g class="c" data-id="R5" tabindex="0" role="button" aria-label="R5"><circle class="hit" cx="1345.2" cy="992" r="22"/><circle class="b" cx="1345.2" cy="992" r="13"/><text x="1345.2" y="996.5">R5</text></g>
+<text class="lbl s" x="1345.2" y="1025" text-anchor="middle">POWER IN</text>
+<circle class="part" cx="1482.9" cy="992" r="15"/>
+<g class="c" data-id="R6" tabindex="0" role="button" aria-label="R6"><circle class="hit" cx="1482.9" cy="992" r="22"/><circle class="b" cx="1482.9" cy="992" r="13"/><text x="1482.9" y="996.5">R6</text></g>
+<text class="lbl s" x="1482.9" y="1025" text-anchor="middle">POWER SWITCH</text></svg>
+<aside id="info" aria-live="polite"></aside>
+</div>
+<main><h2>All controls</h2><table id="list"><thead><tr><th>No.</th><th>Name</th><th>Numark says</th><th>sir-otto today</th><th></th></tr></thead><tbody></tbody></table>
+<p class="dim" style="margin-top:14px">The drawing is sir-otto's own, laid out after the top-panel overview in Numark's NS7 reference manual (v1.1), whose numbers it uses.
+Not to scale. Numark and NS7 are trademarks of their owner; this project is not affiliated with Numark.</p></main>
+<script>
+const DATA = {"1": {"name": "GAIN", "numark": "Level of the channel before the fader and EQ.", "ours": "Mixxx channel gain, full resolution.", "state": "ok", "date": ""}, "2": {"name": "TREBLE", "numark": "High frequencies of the channel.", "ours": "Mixxx high EQ.", "state": "ok", "date": ""}, "3": {"name": "MID", "numark": "Middle frequencies of the channel.", "ours": "Mixxx mid EQ.", "state": "ok", "date": ""}, "4": {"name": "BASS", "numark": "Low frequencies of the channel.", "ours": "Mixxx low EQ.", "state": "ok", "date": ""}, "5": {"name": "CHANNEL FADER", "numark": "Volume of the channel.", "ours": "Mixxx channel volume, full resolution.", "state": "ok", "date": ""}, "6": {"name": "CROSSFADER", "numark": "Blends the two channels.", "ours": "Mixxx crossfader. Follows the CONTOUR knob (F9), the REVERSE switch (F10) and fader start (F7).", "state": "ok", "date": ""}, "7": {"name": "MASTER", "numark": "Volume of the main output.", "ours": "Mixxx main gain.", "state": "ok", "date": ""}, "8": {"name": "BOOTH", "numark": "Volume of the booth output.", "ours": "Mixxx booth gain.", "state": "ok", "date": ""}, "9": {"name": "HEADPHONE MIX (CH1 / CH2)", "numark": "Slide left to hear channel 1 in the headphones, right for channel 2.", "ours": "Left = deck 1 in the headphones, middle = both, right = deck 2.", "state": "ok", "date": ""}, "10": {"name": "HEADPHONE MODE", "numark": "MASTER = hear the main mix; CH1 CH2 = hear the cue channels.", "ours": "Switches the headphones between the main mix and the cue channels.", "state": "ok", "date": ""}, "11": {"name": "METER MODE", "numark": "MASTER = the meters show the main mix; CH1-CH2 = one channel per meter.", "ours": "Same: main mix left/right, or deck 1 in the left meter and deck 2 in the right.", "state": "ok", "date": ""}, "12": {"name": "LED METERS", "numark": "Level of the main mix or of the two channels.", "ours": "Driven by Mixxx's level meters.", "state": "ok", "date": ""}, "13": {"name": "PLATTER", "numark": "Motorised platter with slipmat and vinyl; moves the track.", "ours": "The track follows the platter: scratch, backspin, nudge, hold. Each motor calibrates itself.", "state": "ok", "date": ""}, "14": {"name": "PLAY / PAUSE", "numark": "Starts and pauses; START TIME and STOP TIME set how fast.", "ours": "Vinyl start and vinyl stop with the motor.", "state": "ok", "date": ""}, "15": {"name": "CUE", "numark": "Paused: sets the temporary cue. Playing: back to the cue and pause. Hold: play from the cue.", "ours": "The same, plus: with a hand on the platter the track parks on the cue under your hand.", "state": "ok", "date": ""}, "16": {"name": "SYNC", "numark": "Matches this deck's tempo to the other deck, once.", "ours": "Switches Mixxx's sync lock on or off (it stays on until pressed again).", "state": "diff", "date": ""}, "17": {"name": "START TIME / STOP TIME", "numark": "How quickly the platter gets up to speed and how slowly it stops.", "ours": "Sent to the motor as its soft start and soft stop time.", "state": "ok", "date": ""}, "18": {"name": "BLEEP / REVERSE", "numark": "REVERSE: plays backwards while the switch sits there. BLEEP (held): backwards, then carries on where the track would have been.", "ours": "Both. REVERSE returns to forwards as soon as the switch is back in the middle.", "state": "fixed", "date": "12 December 2026"}, "19": {"name": "DELETE CUE", "numark": "Press, then a hot cue, to erase it.", "ours": "Hold DELETE and press a hot cue to clear it.", "state": "ok", "date": ""}, "20": {"name": "HOT CUES 1-5", "numark": "Unlit: sets a cue. Lit: jumps to it. Paused and held: plays from it while held.", "ours": "The same. New cues get Serato's colour for their number.", "state": "ok", "date": ""}, "21": {"name": "LOOP ON / OFF", "numark": "Turns the selected loop on or off.", "ours": "Turns the loop on or off (Mixxx reloop toggle).", "state": "ok", "date": ""}, "22": {"name": "IN  (auto: 1 beat)", "numark": "Sets the loop's start. In AUTOLOOP mode: a 1-beat loop.", "ours": "The same.", "state": "ok", "date": ""}, "23": {"name": "OUT  (auto: 2 beats)", "numark": "Sets the loop's end. In AUTOLOOP mode: a 2-beat loop.", "ours": "The same.", "state": "ok", "date": ""}, "24": {"name": "SELECT  (auto: 4 beats)", "numark": "Steps through the loops saved in the track. In AUTOLOOP mode: a 4-beat loop.", "ours": "Manual mode: starts a loop of the current beat size (Mixxx keeps one loop, there is nothing to step through). Autoloop mode: a 4-beat loop.", "state": "diff", "date": ""}, "25": {"name": "RELOOP  (auto: 8 beats)", "numark": "Jumps to the loop's start and turns it on. In AUTOLOOP mode: an 8-beat loop.", "ours": "Manual mode: turns the loop back on. Autoloop mode: an 8-beat loop.", "state": "ok", "date": ""}, "26": {"name": "MODE (MANUAL / AUTOLOOP)", "numark": "Switches the four loop buttons between manual and autoloop.", "ours": "The same.", "state": "ok", "date": ""}, "27": {"name": "1/2 X", "numark": "Halves the loop.", "ours": "Halves the loop.", "state": "ok", "date": ""}, "28": {"name": "2 X", "numark": "Doubles the loop.", "ours": "Doubles the loop.", "state": "ok", "date": ""}, "29": {"name": "SHIFT LEFT", "numark": "Moves the loop left by its own length.", "ours": "Loop on: moves it one beat left. No loop: jumps back by the beat-jump size.", "state": "diff", "date": ""}, "30": {"name": "SHIFT RIGHT", "numark": "Moves the loop right by its own length.", "ours": "Loop on: moves it one beat right. No loop: jumps forward by the beat-jump size.", "state": "diff", "date": ""}, "31": {"name": "STRIP SEARCH", "numark": "The strip is the whole track: touch a spot to jump there.", "ours": "A touch jumps there and the track stays there when the finger lifts.", "state": "fixed", "date": "12 December 2026"}, "32": {"name": "TRACK FORWARD", "numark": "Skips to the next track.", "ours": "Fast-forwards through the track while held.", "state": "diff", "date": ""}, "33": {"name": "TRACK BACK", "numark": "Back to the start of the track; pressed again, the previous track.", "ours": "Rewinds through the track while held.", "state": "diff", "date": ""}, "34": {"name": "TAP", "numark": "Tap the beat to give the software a better BPM.", "ours": "Mixxx BPM tap.", "state": "ok", "date": ""}, "35": {"name": "SCRATCH OFF", "numark": "Stops the platter's motor.", "ours": "Motor off: the platter nudges a playing track and scrubs a stopped one, like a CDJ.", "state": "ok", "date": ""}, "36": {"name": "KEYLOCK", "numark": "Keeps the key when the tempo changes.", "ours": "Mixxx keylock.", "state": "ok", "date": ""}, "37": {"name": "PITCH RANGE", "numark": "Pitch fader range: 8, 16 or 50 %.", "ours": "The same three ranges.", "state": "ok", "date": ""}, "38": {"name": "PITCH FADER and 0 % light", "numark": "Playback speed. The light next to it is on at 0 %.", "ours": "Full-resolution tempo with a small dead zone at 0 %; the light shows 0 %.", "state": "ok", "date": ""}, "39": {"name": "PITCH BEND - / +", "numark": "Slows down or speeds up while held.", "ours": "The same.", "state": "ok", "date": ""}, "40": {"name": "BPM METER", "numark": "Compares the TEMPO of the two decks. The white centre light means the BPMs match; otherwise the lit light leans towards the faster deck, further out for a bigger difference. While you adjust a loop with the platter it also shows when the loop has exactly doubled or halved.", "ours": "Shows the beat POSITION, not the tempo: centre = the beats of both decks land together, left or right = one deck's beats come early. It is dark unless both decks play. The loop helper is not built.", "state": "diff", "date": ""}, "41": {"name": "SCROLL KNOB", "numark": "Turn to scroll; press to move between the panels.", "ours": "Turn: scrolls the crates or the tracks. Press: switches between crates and tracks.", "state": "ok", "date": ""}, "42": {"name": "FWD / BACK", "numark": "Move the selector between the panels.", "ours": "FWD: to the track list. BACK: to the crates; in the crates it closes a sub-crate. (The drawing does not say which of the two buttons is which.)", "state": "ok", "date": ""}, "43": {"name": "CRATES", "numark": "Selector to the crates.", "ours": "Selector to the crates.", "state": "ok", "date": ""}, "44": {"name": "PREPARE", "numark": "Opens the Prepare panel.", "ours": "Selector to the sidebar only: Mixxx has no control that opens its Auto DJ list.", "state": "gap", "date": ""}, "45": {"name": "FILES", "numark": "Opens the Files panel.", "ours": "Makes the library fill the screen; press again to go back. Mixxx has no control that opens its Computer view.", "state": "gap", "date": ""}, "46": {"name": "LOAD A / LOAD B", "numark": "Loads the selected track. Twice quickly: instant doubles.", "ours": "The same. A single press never replaces a playing track.", "state": "ok", "date": ""}, "47": {"name": "LOAD PREPARE", "numark": "Adds the selected track to the Prepare list.", "ours": "Adds it to Mixxx's Auto DJ list.", "state": "ok", "date": ""}, "F1": {"name": "MIC INPUT", "numark": "Microphone jack.", "ours": "Inside the NS7. The mapping does nothing with it.", "state": "hw", "date": ""}, "F2": {"name": "AUX INPUT", "numark": "Line input.", "ours": "Inside the NS7. The mapping does nothing with it.", "state": "hw", "date": ""}, "F3": {"name": "MIC / AUX SWITCH", "numark": "Turns the mic and aux inputs on or off.", "ours": "Inside the NS7.", "state": "hw", "date": ""}, "F4": {"name": "MIC / AUX GAIN", "numark": "Level of the mic and aux inputs.", "ours": "Inside the NS7.", "state": "hw", "date": ""}, "F5": {"name": "MIC / AUX BASS", "numark": "Low frequencies of the mic and aux inputs.", "ours": "Inside the NS7.", "state": "hw", "date": ""}, "F6": {"name": "MIC / AUX TREBLE", "numark": "High frequencies of the mic and aux inputs.", "ours": "Inside the NS7.", "state": "hw", "date": ""}, "F7": {"name": "FADER START (left and right)", "numark": "Moving the crossfader towards a side starts that deck; moving it away stops the deck and returns it to its start.", "ours": "Built, with its lights.", "state": "ok", "date": ""}, "F8": {"name": "MOTOR TORQUE", "numark": "High = heavy modern turntable, low = light classic turntable.", "ours": "Inside the NS7. The mapping does nothing with it.", "state": "hw", "date": ""}, "F9": {"name": "CROSSFADER CONTOUR", "numark": "Left = smooth blend, right = sharp cut.", "ours": "Sets Mixxx's crossfader curve.", "state": "ok", "date": ""}, "F10": {"name": "CROSSFADER REVERSE", "numark": "Swaps the two sides of the crossfader.", "ours": "Built, with its light.", "state": "ok", "date": ""}, "F11": {"name": "HEADPHONES", "numark": "Headphone jacks.", "ours": "Sound output 3-4 of the NS7.", "state": "hw", "date": ""}, "F12": {"name": "HEADPHONE VOLUME", "numark": "Headphone level.", "ours": "Mixxx headphone gain.", "state": "ok", "date": ""}, "R1": {"name": "USB", "numark": "To the computer: sound and control.", "ours": "", "state": "hw", "date": ""}, "R2": {"name": "MASTER OUTPUT (XLR)", "numark": "To the PA. Level: MASTER knob (7).", "ours": "Sound output 1-2 of the NS7.", "state": "hw", "date": ""}, "R3": {"name": "MASTER OUTPUT (RCA)", "numark": "To an amplifier. Level: MASTER knob (7).", "ours": "Sound output 1-2 of the NS7.", "state": "hw", "date": ""}, "R4": {"name": "BOOTH OUTPUT (RCA)", "numark": "To the booth monitors. Level: BOOTH knob (8).", "ours": "", "state": "hw", "date": ""}, "R5": {"name": "POWER IN", "numark": "", "ours": "", "state": "hw", "date": ""}, "R6": {"name": "POWER SWITCH", "numark": "", "ours": "", "state": "hw", "date": ""}}, ORDER = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "R1", "R2", "R3", "R4", "R5", "R6"];
+const TAG = {ok:"built", diff:"differs", gap:"not built", hw:"inside the NS7", fixed:"just fixed"};
+const info = document.getElementById("info");
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function show(id) {
+  const d = DATA[id]; if (!d) return;
+  document.querySelectorAll(".c").forEach(c => c.classList.toggle("sel", c.dataset.id === id));
+  info.replaceChildren();
+  const h = el("h3"); h.append(el("span", id, "num"), document.createTextNode(d.name)); info.append(h);
+  info.append(el("span", TAG[d.state] + (d.date ? " " + d.date : ""), "tag " + d.state));
+  if (d.numark) { info.append(el("h4", "Numark says")); info.append(el("p", d.numark)); }
+  if (d.ours) { info.append(el("h4", "sir-otto today")); info.append(el("p", d.ours)); }
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+}
+document.querySelectorAll(".c").forEach(c => {
+  const d = DATA[c.dataset.id]; if (d) c.dataset.s = d.state;
+  c.addEventListener("click", () => show(c.dataset.id));
+  c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(c.dataset.id); } });
+});
+const tb = document.querySelector("#list tbody");
+for (const id of ORDER) {
+  const d = DATA[id], tr = document.createElement("tr");
+  tr.append(el("td", id), el("td", d.name), el("td", d.numark), el("td", d.ours));
+  const t = el("td"); t.append(el("span", TAG[d.state], "tag " + d.state)); tr.append(t);
+  tr.addEventListener("click", () => { show(id); window.scrollTo({top: 0, behavior: "smooth"}); });
+  tb.append(tr);
+}
+show(DATA[location.hash.slice(1)] ? location.hash.slice(1) : "40");
+</script></body></html>
