@@ -10,6 +10,49 @@ Built for, and tested by, **DJ Soul Rebel**.
 
 ![sir-otto in Vertical mode: two decks with Serato-style platters and cue pads, vertical waveforms in the middle, the FX bar and the library below](docs/screenshots/vertical.png)
 
+## Try it (Linux, about a minute)
+
+**The easy way.** Open a terminal (`Ctrl`+`Alt`+`T`), paste this line and press Enter:
+
+```sh
+wget -qO- https://github.com/dawgydawgydawg/sir-otto/releases/latest/download/install.sh | bash
+```
+
+The installer finds your controller and your Mixxx, tells you what it is about to do and asks before it changes
+anything. Then start Mixxx.
+
+**Or download a bundle**, extract it, double-click `install.sh` and choose **Run in Terminal**:
+
+| You have | Download |
+|---|---|
+| a **Rane ONE** | [sir-otto-rane-one.tar.gz](https://github.com/dawgydawgydawg/sir-otto/releases/latest/download/sir-otto-rane-one.tar.gz) |
+| a **Numark NS7** | [sir-otto-ns7.tar.gz](https://github.com/dawgydawgydawg/sir-otto/releases/latest/download/sir-otto-ns7.tar.gz) |
+| no controller, or another one: **only the Serato look** | [sir-otto-skin-only.tar.gz](https://github.com/dawgydawgydawg/sir-otto/releases/latest/download/sir-otto-skin-only.tar.gz) |
+| both controllers | [sir-otto-all.tar.gz](https://github.com/dawgydawgydawg/sir-otto/releases/latest/download/sir-otto-all.tar.gz) |
+
+What the installer does:
+
+- **Mixxx**: uses the one you have. If you have none (or one older than 2.5) it offers to install Mixxx 2.5; on
+  Ubuntu and Mint that is the one step that asks for your password.
+- **Skin and mapping**: copies them into Mixxx's settings folder, selects them, and sets Serato's cue colours, key
+  names (8A, 9A ...) and library text size.
+- **Sound**: with a controller, it installs the [sir-otto launcher](tools/launcher), so your normal Mixxx icon
+  starts Mixxx with the right sound setup for the controller that is plugged in.
+- **Your stuff is safe**: it works only inside your home folder, and copies everything it replaces, your Mixxx
+  settings included, to a backup folder first. `bash install.sh --uninstall` puts things back.
+
+What is left for you:
+
+- **Rane ONE**: its sound needs Linux kernel 6.12 or newer (the installer checks and tells you the fix). Set both
+  source switches on the mixer to the USB port your computer is on.
+- **Numark NS7**: Linux needs the Ozzy driver before it sees the NS7. Four commands, in
+  [`docs/linux-setup.md`](docs/linux-setup.md).
+- **Your Serato library**: nothing to convert. See [Make Mixxx feel like Serato](#make-mixxx-feel-like-serato-preferences).
+
+The setup itself is what DJ Soul Rebel plays on (Linux Mint 22, Mixxx 2.5.6). The installer is new (12 December
+2026): it is tested in clean test accounts, not yet by a second person on a second computer. If it trips,
+please [open an issue](https://github.com/dawgydawgydawg/sir-otto/issues) with what it printed.
+
 ## Where it stands (12 December 2026)
 
 **On the Rane ONE, the essentials for a vinyl DJ all work.** That is DJ Soul Rebel's verdict after testing on
@@ -55,8 +98,10 @@ skins/
     tools/gen_skin.py     generates the skin; colours and sizes live at the top of this file
     tools/gen_tag.py      draws the top bar artwork
     tools/render.sh       screenshots the skin in a real Mixxx on a virtual screen (for development)
+install.sh                the installer: finds your controller and Mixxx, backs up, copies, sets Mixxx up
 tools/
   launcher/               starts Mixxx with the right sound setup for the controller that is plugged in
+  release/                builds the downloads of a release
   serato-capture/         tools for recording what Serato sends a controller (USB captures)
   testbench/              a web page that walks you through testing a controller, one control at a time
 docs/
@@ -73,7 +118,9 @@ so it never drifts away from where the record "is". Cue, hot cue, Play and Load 
 Serato rather than Mixxx's defaults. All of this is checked by `test/test-mock.js` before anything ships. Details:
 [`controllers/numark-ns7/README.md`](controllers/numark-ns7/README.md).
 
-## Quick start
+## Install by hand
+
+The installer above does all of this for you. On macOS or Windows, or if you prefer to see every step:
 
 1. **Mixxx 2.5**: on Ubuntu or Mint, use the Mixxx PPA (the distro package is older). See [`docs/linux-setup.md`](docs/linux-setup.md).
 2. **Numark NS7 on Linux**: install the [Ozzy](https://github.com/mischa85/Ozzy) driver with DKMS, so it survives
