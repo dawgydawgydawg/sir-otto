@@ -90,13 +90,15 @@ def drip(x, y, length, w):
 # per piece. style: per character of the text (rotation deg, scale, raise, squeeze into the previous letter);
 # drips: (letter, where across it 0..1, length, width); glints: (letter, x 0..1, y 0..1, radius). Letters count without spaces.
 PIECES = {
+    # "DJ" is small: capital letters at the height of the lower-case ones.
     "signature": dict(
-        text="SOUL REBEL",
-        style={0: (-8, 1.2, 3, 0), 1: (5, 1.0, -4, 13), 2: (-5, 1.02, 4, 13), 3: (7, 1.1, -2, 12),
-               5: (-7, 1.18, 3, 0), 6: (5, 0.98, -4, 12), 7: (-6, 1.04, 5, 12), 8: (5, 0.98, -4, 13), 9: (-7, 1.14, 2, 11)},
-        arrows=("left", "right"), crown=False,
-        drips=((1, 0.45, 17, 9), (3, 0.3, 11, 7), (6, 0.55, 14, 8), (8, 0.4, 19, 9)),
-        glints=((0, 0.62, 0.1, 13), (4, 0.2, 0.12, 12), (8, 0.16, 0.14, 10), (2, 0.2, 0.2, 8))),
+        text="DJ SouL RebeL", gaps={2: 14, 7: 28},
+        style={0: (-6, 0.74, 0, 0), 1: (5, 0.74, -2, 6),
+               3: (-8, 1.2, 3, 0), 4: (5, 1.06, -3, 10), 5: (-5, 1.06, 3, 9), 6: (7, 1.1, -2, 9),
+               8: (-7, 1.18, 3, 0), 9: (5, 1.06, -3, 9), 10: (-6, 1.06, 4, 8), 11: (5, 1.06, -3, 8), 12: (-7, 1.14, 2, 8)},
+        arrows=("right",), crown=False,
+        drips=((3, 0.45, 15, 8), (5, 0.3, 11, 7), (7, 0.55, 13, 8), (9, 0.4, 16, 8)),
+        glints=((2, 0.62, 0.1, 13), (6, 0.2, 0.12, 12), (10, 0.16, 0.14, 10), (4, 0.25, 0.2, 7))),
 }
 
 def word_shape(font, text, cap, lean=0, gap=0):
@@ -148,7 +150,7 @@ def build(piece, fontfile, by_font=None, picture=None):
     letters, x, word_gap = [], 0.0, None
     for i, ch in enumerate(text):
         if ch == " ":
-            x += 30; word_gap = len(letters); continue
+            x += spec.get("gaps", {}).get(i, 30); word_gap = len(letters); continue
         g, adv = flatten(font, ch)
         rot, sc, up, squeeze = style[i]
         g = affinity.scale(g, k * sc, -k * sc, origin=(0, 0))          # y down
@@ -203,13 +205,14 @@ def build(piece, fontfile, by_font=None, picture=None):
     for idx, fx, fy, r in spec["glints"]:
         b = letters[idx].bounds
         glints.append(glint(b[0] + (b[2]-b[0]) * fx, b[1] + (b[3]-b[1]) * fy, r))
-    # "by", written with a marker, up and to the left of the piece
+    # "by", written with a marker, in front of the small "DJ"
     by = None
     if by_font:
-        by = word_shape(TTFont(by_font), "by", 66, lean=-8, gap=2)
+        by = word_shape(TTFont(by_font), "by", 62, lean=-8, gap=2)
         by = affinity.rotate(by, -9, origin=(0, 0))
         bb = by.bounds
-        by = affinity.translate(by, sb[0] - 2 - bb[2], -124 - bb[1])
+        dj = unary_union(letters[:2]).bounds
+        by = affinity.translate(by, hb[0] - 12 - bb[2], (dj[1] + dj[3]) / 2 - (bb[1] + bb[3]) / 2 + 2)
         by_out = by.buffer(4.6, join_style=1)
         extra_out.append(by_out)
 

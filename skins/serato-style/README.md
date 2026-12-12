@@ -9,7 +9,7 @@ Reference used: Serato's own annotated main-screen chart, "Software Overview - S
 
 ## The name and the signature in the top bar
 Where Serato shows its logo: the name **sir-otto** as a plain white wordmark over the middle of the window, and
-**by SOUL REBEL** at the right as a graffiti piece in the style of the New York subway pieces of the 1970s and 80s
+**by DJ SouL RebeL** at the right as a graffiti piece in the style of the New York subway pieces of the 1970s and 80s
 (leaning block letters that overlap, a yellow-to-red fade, black outline, blue block 3D, halo, drips, arrows, stars).
 - `art/tag-title.svg` and `art/tag-signature.svg` are the finished artwork; the skin build copies them as they are.
 - `tools/gen_tag.py` draws them again (needs Python with `fonttools` and `shapely`):
