@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Draw the top bar's graffiti pieces as plain SVG (paths + gradients only, so Qt's SVG renderer can draw them).
 
-  title      "SIR-OTTO", with a crown; --picture adds a picture to its right (a PNG, embedded in the SVG)
-  signature  "by SOUL REBEL"
+  title      the app's name, "sir-otto", as a plain white wordmark in the font given (a heavy lower-case sans);
+             --picture adds a picture to its right (a PNG, embedded in the SVG)
+  signature  "by SOUL REBEL", a graffiti piece
 
-Letter skeletons come from an open-licensed font; everything else (bounce, overlaps, outline, block 3D, fade,
-highlights, halo, drips, arrows, crown, stars) is built here with polygon geometry.
+For the piece, letter skeletons come from an open-licensed font; everything else (bounce, overlaps, outline,
+block 3D, fade, highlights, halo, drips, arrows, stars) is built here with polygon geometry.
 usage: gen_tag.py <title|signature> <letters.ttf> <out.svg> [--by <handwriting.ttf>] [--picture <file.png>]
 """
 import base64, math, struct, sys, random
@@ -89,13 +90,6 @@ def drip(x, y, length, w):
 # per piece. style: per character of the text (rotation deg, scale, raise, squeeze into the previous letter);
 # drips: (letter, where across it 0..1, length, width); glints: (letter, x 0..1, y 0..1, radius). Letters count without spaces.
 PIECES = {
-    "title": dict(
-        text="SIR-OTTO",
-        style={0: (-8, 1.2, 3, 0), 1: (5, 1.04, -4, 3), 2: (-5, 1.1, 3, 4), 3: (-6, 1.5, 0, -1),
-               4: (6, 1.14, -2, -1), 5: (-6, 1.04, 4, 8), 6: (5, 1.02, -4, 10), 7: (-7, 1.16, 2, 7)},
-        arrows=("left",), crown=True,
-        drips=((1, 0.5, 15, 8), (4, 0.45, 17, 9), (6, 0.5, 12, 8)),
-        glints=((0, 0.62, 0.1, 13), (4, 0.25, 0.14, 11), (7, 0.22, 0.14, 10), (2, 0.2, 0.2, 8))),
     "signature": dict(
         text="SOUL REBEL",
         style={0: (-8, 1.2, 3, 0), 1: (5, 1.0, -4, 13), 2: (-5, 1.02, 4, 13), 3: (7, 1.1, -2, 12),
@@ -119,7 +113,31 @@ def png_size(data):
     assert data[:8] == b"\x89PNG\r\n\x1a\n", "the picture must be a PNG"
     return struct.unpack(">II", data[16:24])
 
+def wordmark(fontfile, text="sir-otto", picture=None):
+    """The name in white, in the font's own letters set a little tight; the picture, if any, to its right."""
+    H = 200.0                                    # the bar's height in drawing units; the picture fills it
+    font = TTFont(fontfile)
+    asc = 84.0                                   # height of the tall letters
+    w = word_shape(font, text, asc, gap=-1.5)
+    b = w.bounds
+    w = affinity.translate(w, 2 - b[0], (H - (b[3] - b[1])) / 2 - b[1] + 3)
+    width = w.bounds[2] + 2
+    image = ""
+    if picture:
+        data = open(picture, "rb").read()
+        pw, ph = png_size(data)
+        iw = H * pw / ph
+        image = (f'<image x="{width + 12:.1f}" y="0" width="{iw:.1f}" height="{H:.1f}" '
+                 f'xlink:href="data:image/png;base64,{base64.b64encode(data).decode()}"/>')
+        width += 12 + iw
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+           f'viewBox="0 0 {width:.1f} {H:.1f}" width="{width:.1f}" height="{H:.1f}">'
+           f'<path d="{path(w.simplify(0.05), 1)}" fill="#ffffff" fill-rule="evenodd"/>' + image + "</svg>")
+    return svg, (0, 0, width, H)
+
 def build(piece, fontfile, by_font=None, picture=None):
+    if piece == "title":
+        return wordmark(fontfile, picture=picture)
     spec = PIECES[piece]
     font = TTFont(fontfile); upm = font["head"].unitsPerEm
     rnd = random.Random(7)
@@ -171,10 +189,7 @@ def build(piece, fontfile, by_font=None, picture=None):
         stars = [star(gapx + 3, -60, 25, 6.5, rot=0.2), star(hb[2] - 64, hb[1] + 24, 15, 4, rot=0.3),
                  star(gapx - 6, 16, 9, 2.6), star(hb[2] - 22, hb[1] + 50, 9, 2.6), star(hb[0] + 12, hb[3] - 20, 9, 2.6)]
     else:
-        hy = letters[3].bounds                    # the hyphen: a star above it, a small one below
-        hx = (hy[0] + hy[2]) / 2
-        stars = [star(hx + 3, hy[1] - 42, 17, 4.6, rot=0.2), star(hx - 2, hy[3] + 34, 9, 2.6),
-                 star(hb[0] + 12, hb[3] - 20, 9, 2.6)]
+        stars = [star(hb[0] + 12, hb[3] - 20, 9, 2.6)]
     star_out = [s.buffer(3.4, join_style=1) for s in stars]
     extra_out = list(star_out)
     crn = None
