@@ -163,5 +163,8 @@ def paint(doc, by=None, scheme="fire", seed=5, flat=False):
         st = _star((x0 + (x1 - x0) * f, y), r)
         doc.add(st.buffer(2.2, join_style=1), C["ink"]); doc.add(st, "#ffffff")
     if by:
-        shape = by(letters[0][1][1][0].bounds[0] + 4, -104)
+        # the tag sits over the arrow that runs out of the S, starting above the arrow's tip
+        arrow = letters[0][1][0][0].bounds
+        shape = by(0, -100)
+        shape = affinity.translate(shape, arrow[0] - 26 - shape.bounds[0], 0)
         doc.add(shape.buffer(4.2, join_style=1), "#000000"); doc.add(shape, "#ffffff")

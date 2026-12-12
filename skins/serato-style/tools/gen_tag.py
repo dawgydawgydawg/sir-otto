@@ -566,7 +566,7 @@ def burner_style(fontfile, by_font=None, scheme="fire", flat=False):
     """Heavy hand-built letters packed into one mass (tag_burner.py); the font is not used."""
     import tag_burner
     doc = Doc()
-    tag_burner.paint(doc, by=(lambda left, mid_y: by_word(by_font, left, mid_y, cap=44.5, text="by DJ")) if by_font else None, scheme=scheme, flat=flat)
+    tag_burner.paint(doc, by=(lambda left, mid_y: by_word(by_font, left, mid_y, cap=50, text="by DJ")) if by_font else None, scheme=scheme, flat=flat)
     return doc.svg()
 
 STYLES = {"piece": piece_style, "wild": wild_style, "3d": three_d_style, "bars": bars_style, "burner": burner_style,
