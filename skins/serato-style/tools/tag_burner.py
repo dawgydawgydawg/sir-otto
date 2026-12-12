@@ -163,8 +163,11 @@ def paint(doc, by=None, scheme="fire", seed=5, flat=False):
         st = _star((x0 + (x1 - x0) * f, y), r)
         doc.add(st.buffer(2.2, join_style=1), C["ink"]); doc.add(st, "#ffffff")
     if by:
-        # the tag sits over the arrow that runs out of the S, starting above the arrow's tip
-        arrow = letters[0][1][0][0].bounds
+        # the tag rests on the head of the arrow that runs out of the S, clear of the S itself
+        bars = letters[0][1]; arrow = bars[0][0]
+        s_left = min(g.bounds[0] for g, _ in bars[1:])
+        geoms = arrow.geoms if hasattr(arrow, "geoms") else [arrow]
+        barb = min(y for g in geoms for x, y in g.exterior.coords if x < arrow.bounds[0] + 70)
         shape = by(0, -100)
-        shape = affinity.translate(shape, arrow[0] - 26 - shape.bounds[0], 0)
+        shape = affinity.translate(shape, s_left - 20 - shape.bounds[2], barb + 16 - shape.bounds[3])
         doc.add(shape.buffer(4.2, join_style=1), "#000000"); doc.add(shape, "#ffffff")
