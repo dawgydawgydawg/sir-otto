@@ -237,6 +237,14 @@ NS7S.reverse(0, 0x1D, 0x7f, 0x90, G); rv.push(getV(G, "reverse"));     // to REV
 NS7S.reverse(0, 0x1D, 0x00, 0x90, G); rv.push(getV(G, "reverse"));     // middle, sent as note-on with velocity 0
 check("REVERSE follows the switch: backwards while there, forwards in the middle", rv.join("") === "1010", `reverse = ${rv.join(" ")} (expect 1 0 1 0)`);
 
+// STRIP SEARCH: a touch jumps, lifting the finger (value 0) leaves the track where it is. Deck paused, platter still.
+vals[G + "play"] = 0;
+const sp = [];
+for (const v of [64, 0, 127, 1, 0]) { NS7S.stripSearch(0, 0x45, v, 0xB0, G); run(200, 0); sp.push(pos / DUR); }
+check("strip search: touch jumps, release stays put",
+  Math.abs(sp[0] - 0.5) < 0.001 && Math.abs(sp[1] - sp[0]) < 0.001 && Math.abs(sp[2] - 1) < 0.001 && sp[3] < 0.001 && sp[4] < 0.001,
+  `positions ${sp.map(x => x.toFixed(3)).join(" ")} (expect 0.500 0.500 1.000 0.000 0.000)`);
+
 NS7S.shutdown();
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

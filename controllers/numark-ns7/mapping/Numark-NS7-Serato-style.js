@@ -604,9 +604,12 @@ NS7S.stopTime = function(_ch, _ctl, value, _status, group) {
     NS7S.deck(group).motor(NS7S.MOTOR.softStopTime, value);
 };
 
+// STRIP SEARCH: a finger sends 1..127 (left end = start of the track, right end = its end). 0 means no finger:
+// the NS7 sends it when the finger lifts and when it reports its state at start-up, so it must not move the track.
 NS7S.stripSearch = function(_ch, _ctl, value, _status, group) {
+    if (value === 0) { return; }
     NS7S.deck(group).jumped();
-    engine.setValue(group, "playposition", value / 127);
+    engine.setValue(group, "playposition", (value - 1) / 126);
 };
 
 // ---- pitch -----------------------------------------------------------------
