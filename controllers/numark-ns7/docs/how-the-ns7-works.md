@@ -16,8 +16,9 @@ Findings from the real controller, newest first. The clickable map of every cont
 - **BPM METER (40).** Numark: compares the tempo of the decks, white centre light = BPMs match, leans towards
   the faster deck. The mapping first drove it from the beat position, which wandered during beat juggling. It now
   compares the tempo (light 6 of 11 is the centre, light 1 is on deck 1's side). Numark's loop helper is not built.
-- **Hot cue lights (20).** Numark: white = a cue is stored, red while DELETE CUE is armed. Light value 1 is red,
-  2 is white. They stayed dark after the mapping was reloaded with tracks loaded: a hot cue light is only sent
+- **Hot cue lights (20).** Red = a cue is stored, white = playing from it while held: the owner's choice, as he
+  knows it from Serato on Windows. (Numark's manual says white for stored and red while DELETE CUE is armed; this
+  is the one place the mapping does not follow the manual.) Light value 1 is red, 2 is white. They stayed dark after the mapping was reloaded with tracks loaded: a hot cue light is only sent
   when the cue changes, and the lights sent right at start-up did not show. All lights are now sent again 0.8 s
   and 2.5 s after start-up. (Not yet known which of the two swallowed them: the "all lights off" the mapping
   sends when it stops, or the NS7 answering the request for its knob positions.)

@@ -47,11 +47,13 @@ INFO = [
      "carries on where the track would have been.",
      "Both. REVERSE returns to forwards as soon as the switch is back in the middle.", "fixed"),
     ('19', 'DELETE CUE',
-     'A press arms it (lit red): the next hot cue pressed is erased. Held: erases every hot cue pressed.',
+     'A press arms it (lit): the next hot cue pressed is erased. Held: erases every hot cue pressed.',
      'The same. A second press without erasing anything disarms it.', 'fixed'),
-    ('20', 'HOT CUES 1-5',
-     'Unlit: sets a cue. Lit white: jumps to it. Red while DELETE is armed. Paused and held: plays from it while held.',
-     "The same: white when a cue is stored, red while DELETE is armed. New cues get Serato's colour on screen.", 'fixed'),
+    ("20", "HOT CUES 1-5",
+     "Unlit: sets a cue. Lit: jumps to it. Paused and held: plays from it while held. (The manual says white when "
+     "stored and red while DELETE is armed.)",
+     "Red when a cue is stored, white while you play from it with the button held: the owner's choice, as he knows "
+     "it from Serato. New cues get Serato's colour on screen.", "fixed"),
     ("21", "LOOP ON / OFF", "Turns the selected loop on or off.", "Turns the loop on or off (Mixxx reloop toggle).", "ok"),
     ("22", "IN  (auto: 1 beat)", "Sets the loop's start. In AUTOLOOP mode: a 1-beat loop.", "The same.", "ok"),
     ("23", "OUT  (auto: 2 beats)", "Sets the loop's end. In AUTOLOOP mode: a 2-beat loop.", "The same.", "ok"),

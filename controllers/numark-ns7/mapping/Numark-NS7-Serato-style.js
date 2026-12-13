@@ -21,7 +21,7 @@
 // Motor OFF: platter = jog (nudge) while playing, scrub while stopped.
 
 var NS7S = {};
-NS7S.VERSION = "0.12";
+NS7S.VERSION = "0.13";
 NS7S.DEBUG = true;              // diagnostic lines in Mixxx's log (mixxx.log)
 NS7S.log = function(d, what) {
     if (!NS7S.DEBUG) { return; }
@@ -327,12 +327,13 @@ NS7S.Deck.prototype.connectLeds = function() {
     this.updateLoopLeds();
 };
 
-// Hot cue lights, as on the NS7 with Serato: dark = empty, white = a cue is stored. While DELETE is armed the
-// stored ones turn red: those are the ones a press will erase.
+// Hot cue lights, as the owner knows them from Serato: dark = empty, red = a cue is stored, white = playing
+// from it while the button is held on a paused deck. (Numark's manual says white for stored and red only while
+// DELETE CUE is armed; the owner prefers red.) The DELETE CUE button's own light shows that it is armed.
 NS7S.Deck.prototype.updateHotLeds = function() {
     for (var i = 0; i < 5; i++) {
-        var set = engine.getValue(this.group, "hotcue_" + (i + 1) + "_status") > 0;
-        NS7S.led(this.out.hot[i], set ? (this.deleteMode ? NS7S.RED : NS7S.WHITE) : NS7S.OFF);
+        var v = engine.getValue(this.group, "hotcue_" + (i + 1) + "_status");   // 0 empty, 1 stored, 2 playing from it
+        NS7S.led(this.out.hot[i], v === 2 ? NS7S.WHITE : (v > 0 ? NS7S.RED : NS7S.OFF));
     }
 };
 
@@ -693,8 +694,8 @@ NS7S.bendUp = function(_ch, _ctl, value, status, group) {
 };
 
 // ---- hot cues --------------------------------------------------------------
-// DELETE CUE, as on the NS7 with Serato. A press arms it (the button lights, stored hot cues turn red) and the
-// next hot cue pressed is erased. Held down, it erases every hot cue pressed until it is let go. A second
+// DELETE CUE, as on the NS7 with Serato. A press arms it (the button lights) and the next hot cue pressed is
+// erased. Held down, it erases every hot cue pressed until it is let go. A second
 // press without erasing anything disarms it.
 NS7S.deleteButton = function(_ch, _ctl, value, status, group) {
     var d = NS7S.deck(group);

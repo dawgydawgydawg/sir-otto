@@ -1,4 +1,4 @@
-# Numark NS7 (Serato style) for Mixxx 2.5 — v0.12
+# Numark NS7 (Serato style) for Mixxx 2.5 — v0.13
 
 Original Numark NS7 (USB 15e4:0071), 2 decks. Linux needs the Ozzy driver: [`docs/linux-setup.md`](../../docs/linux-setup.md).
 
@@ -30,7 +30,7 @@ Speed comes from the NS7's own timing clock (2,822,400 Hz) per encoder step, cal
     Play while holding = keeps playing and starts the motor;
   - paused elsewhere: sets the cue point there.
 - Hot cues held on a paused deck: same preview as Cue.
-- DELETE CUE: a press arms it for one hot cue, held it erases every hot cue pressed. Hot cue lights: white = stored, red while DELETE is armed.
+- DELETE CUE: a press arms it for one hot cue, held it erases every hot cue pressed. Hot cue lights: red = stored, white = playing from it.
 - New hot cues get Serato DJ Pro's colour for their number (1 red, 2 orange, 3 blue, 4 yellow, 5 green, 6 pink,
   7 cyan, 8 purple); cues that come with a track keep their own colours. Turn off with `seratoCueColors`.
 - Loops: mode button switches auto (1/2/4/8 beats) and manual (in / out / select / reloop); ½×, 2×, shift (moves the loop by its own length). SELECT steps through the track's saved loops.

@@ -71,7 +71,7 @@ paddles, the NEEDLE strip, loading from the hardware, and the Serato-style scree
 |---|---|---|
 | **Rane ONE** (MK1, 2 decks, motorized platters) | [`controllers/rane-one`](controllers/rane-one) | **essentials working** (v0.2): vinyl mode with drift-free scratching (the NS7's platter engine), Serato cue / hot cue behaviour and colours, instant doubles, loops and rolls, mixer with scratch crossfader, FX paddles with DEPTH and BEATS, NEEDLE strip with its lights. Open: see above |
 | **Serato-style skin** | [`skins/serato-style`](skins/serato-style) | **working** (v0.9): rebuilt to Serato's own measurements. Vertical / Horizontal / Extended / Library display modes, Serato platters with BPM, pitch and times, cue pads and saved loops, track overviews, an FX bar with beats, drag and drop onto the decks |
-| **Numark NS7** (original, 2 decks, motorized platters) | [`controllers/numark-ns7`](controllers/numark-ns7) | v0.12, **being retested**: vinyl mode with drift-free scratching, Serato cue / hot cue behaviour, Serato cue colours, instant doubles, per-deck motor calibration, lights, Serato-style library buttons. It worked in earlier testing; expect fixes |
+| **Numark NS7** (original, 2 decks, motorized platters) | [`controllers/numark-ns7`](controllers/numark-ns7) | v0.13, **being retested**: vinyl mode with drift-free scratching, Serato cue / hot cue behaviour, Serato cue colours, instant doubles, per-deck motor calibration, lights, Serato-style library buttons. It worked in earlier testing; expect fixes |
 | Numark NSFX (the NS7's effects add-on) | [`controllers/numark-nsfx`](controllers/numark-nsfx) | planned |
 
 Tested on **Mixxx 2.5.6** under **Linux Mint 22**. The mappings and the skin are ordinary Mixxx files, so they should

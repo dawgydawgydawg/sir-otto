@@ -307,17 +307,17 @@ check("BPM METER: steady while a deck is scratched or stopped", centre && sent.l
 
 // 19 / 20 hot cue lights and DELETE CUE
 vals[G + "hotcue_2_status"] = 0; reset(); setRaw(G, "hotcue_1_status", 1);
-const white = lit(0x21, 0x02);
-reset(); tap(NS7S.deleteButton, 0x33); const armed = lit(0x20, 0x01) && lit(0x21, 0x01);
+const red = lit(0x21, 0x01); reset(); setRaw(G, "hotcue_1_status", 2); const white = lit(0x21, 0x02); setRaw(G, "hotcue_1_status", 1);
+reset(); tap(NS7S.deleteButton, 0x33); const armed = lit(0x20, 0x01) && d.deleteMode;
 reset(); NS7S.hotcue(0, 0x34, 0x7f, 0x91, G); NS7S.hotcue(0, 0x34, 0x00, 0x81, G);
 const erased = did(G + "hotcue_1_clear=1") && !d.deleteMode && lit(0x20, 0x00);
 reset(); tap(NS7S.deleteButton, 0x33); tap(NS7S.deleteButton, 0x33); const cancelled = !d.deleteMode && calls.length === 0;
 reset(); NS7S.deleteButton(0, 0x33, 0x7f, 0x91, G); NS7S.hotcue(0, 0x34, 0x7f, 0x91, G); NS7S.hotcue(0, 0x35, 0x7f, 0x91, G);
 const held = did(G + "hotcue_1_clear=1") && did(G + "hotcue_2_clear=1") && d.deleteMode; NS7S.deleteButton(0, 0x33, 0x00, 0x81, G);
-check("hot cues: white when stored, red while DELETE is armed; DELETE erases one, or several while held",
-  white && armed && erased && cancelled && held && !d.deleteMode, `white ${white}, armed ${armed}, erased ${erased}, cancelled ${cancelled}, held ${held}`);
+check("hot cues: red when stored, white while playing from one; DELETE erases one, or several while held",
+  red && white && armed && erased && cancelled && held && !d.deleteMode, `red ${red}, white ${white}, armed ${armed}, erased ${erased}, cancelled ${cancelled}, held ${held}`);
 reset(); NS7S.refreshLights();
-check("lights are sent again after start-up", lit(0x21, 0x02) && lit(0x20, 0x00), `${sent.length} light messages`);
+check("lights are sent again after start-up", lit(0x21, 0x01) && lit(0x20, 0x00), `${sent.length} light messages`);
 engine.setValue = realSet;
 
 NS7S.shutdown();
