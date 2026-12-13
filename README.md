@@ -6,9 +6,9 @@
 open source DJ software) on Linux look and play like Serato DJ Pro. It also maps real DJ gear so it behaves the
 way your hands expect: motorized platters, Serato-style cues, instant doubles, and the rest of the muscle memory.
 
-Built for, and tested by, **DJ Soul Rebel**.
-
 ![sir-otto in Vertical mode: two decks with Serato-style platters and cue pads, vertical waveforms in the middle, the FX bar and the library below](docs/screenshots/vertical.png)
+
+Built for, and tested by, **DJ Soul Rebel**.
 
 ## Try it (Linux, about a minute)
 
