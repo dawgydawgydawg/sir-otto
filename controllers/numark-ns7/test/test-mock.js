@@ -245,6 +245,81 @@ check("strip search: touch jumps, release stays put",
   Math.abs(sp[0] - 0.5) < 0.001 && Math.abs(sp[1] - sp[0]) < 0.001 && Math.abs(sp[2] - 1) < 0.001 && sp[3] < 0.001 && sp[4] < 0.001,
   `positions ${sp.map(x => x.toFixed(3)).join(" ")} (expect 0.500 0.500 1.000 0.000 0.000)`);
 
+// ---- Numark behaviour (12 December 2026). Every command the script gives Mixxx is logged from here on.
+const calls = []; const realSet = engine.setValue;
+engine.setValue = (g, k, v) => { calls.push(`${g}${k}=${v}`); realSet(g, k, v); };
+const did = x => calls.includes(x);
+const reset = () => { calls.length = 0; sent.length = 0; };
+const lit = (cc, v) => sent.some(m => m[0] === 0xB0 && m[1] === cc && m[2] === v);
+const tap = (fn, note) => { fn(0, note, 0x7f, 0x91, G); fn(0, note, 0x00, 0x81, G); };
+
+// 16 SYNC: one tempo match, no lock
+vals[G + "sync_enabled"] = 1; reset(); tap(NS7S.sync, 0x30);
+check("SYNC: one tempo match, the lock goes off", did(G + "sync_enabled=0") && did(G + "beatsync_tempo=1") && getV(G, "sync_enabled") === 0,
+  calls.join(" "));
+
+// 32 / 33 TRACK
+vals[G + "play"] = 0; pos = 60; run(200, 0); reset(); tap(NS7S.trackPrev, 0x40); run(200, 0);
+const back1 = pos; const loaded1 = did(G + "LoadSelectedTrack=1");
+reset(); tap(NS7S.trackPrev, 0x40);
+check("TRACK BACK: start of the track first, the previous track on the next press",
+  back1 < 0.01 && !loaded1 && did("[Library]MoveUp=1") && did(G + "LoadSelectedTrack=1"), `went to ${back1.toFixed(2)} s; then ${calls.join(" ")}`);
+reset(); tap(NS7S.trackNext, 0x41);
+const fwdLoaded = did("[Library]MoveDown=1") && did(G + "LoadSelectedTrack=1");
+vals[G + "play"] = 1; reset(); tap(NS7S.trackNext, 0x41); const fwdWhilePlaying = did(G + "LoadSelectedTrack=1"); vals[G + "play"] = 0;
+check("TRACK FORWARD: loads the next track, never over a playing one", fwdLoaded && !fwdWhilePlaying, `stopped: ${fwdLoaded}, playing: ${fwdWhilePlaying}`);
+
+// 24 SELECT: steps through the saved loops (hot cues 9-16 of the loop kind)
+d.loopAuto = false; d.loopSel = 0;
+const cue = (n, type, from, to) => { vals[G + `hotcue_${n}_type`] = type; vals[G + `hotcue_${n}_position`] = from; vals[G + `hotcue_${n}_endposition`] = to; };
+for (let n = 9; n <= 16; n++) cue(n, 0, -1, -1);
+cue(9, 4, 1000, 5000); cue(10, 1, 2000, -1); cue(11, 4, 8000, 16000);
+vals[G + "loop_start_position"] = -1; vals[G + "loop_end_position"] = -1; vals[G + "loop_enabled"] = 0;
+const sel = [];
+for (let i = 0; i < 3; i++) { tap(NS7S.loopButton, 0x4B); sel.push(getV(G, "loop_start_position") + "-" + getV(G, "loop_end_position")); }
+check("SELECT: steps through the saved loops and wraps", sel.join(" ") === "1000-5000 8000-16000 1000-5000" && getV(G, "loop_enabled") === 0, sel.join(" "));
+vals[G + "loop_start_position"] = 3000; vals[G + "loop_end_position"] = -1; reset(); tap(NS7S.loopButton, 0x4B);
+check("SELECT: cancels an unfinished loop", did(G + "loop_remove=1"), calls.join(" "));
+
+// 25 RELOOP
+vals[G + "loop_start_position"] = 1000; vals[G + "loop_end_position"] = 5000; vals[G + "loop_enabled"] = 0; reset(); tap(NS7S.loopButton, 0x4C);
+const re1 = did(G + "loop_in_goto=1") && did(G + "reloop_toggle=1");
+vals[G + "loop_enabled"] = 1; reset(); tap(NS7S.loopButton, 0x4C);
+const re2 = did(G + "loop_in_goto=1") && !did(G + "reloop_toggle=1");
+check("RELOOP: to the loop's start and on; already looping it stays on", re1 && re2, `off: ${re1}, on: ${re2}`);
+
+// 29 / 30 SHIFT: by the loop's own length
+vals[G + "loop_start_position"] = 88200; vals[G + "loop_end_position"] = 88200 + 2 * SR * 2; vals[G + "file_bpm"] = 120; vals[G + "loop_enabled"] = 0;
+reset(); tap(NS7S.loopShiftRight, 0x47); const sr1 = did(G + "loop_move=4");
+reset(); tap(NS7S.loopShiftLeft, 0x46); const sl1 = did(G + "loop_move=-4");
+vals[G + "file_bpm"] = 0; reset(); tap(NS7S.loopShiftRight, 0x47);
+const sr2 = getV(G, "loop_start_position") === 88200 + 2 * SR * 2 && getV(G, "loop_end_position") === 88200 + 4 * SR * 2;
+vals[G + "loop_start_position"] = -1; vals[G + "loop_end_position"] = -1; reset(); tap(NS7S.loopShiftRight, 0x47);
+const sr3 = calls.length === 0;
+check("SHIFT: moves the loop by its own length; nothing without a loop", sr1 && sl1 && sr2 && sr3, `right ${sr1}, left ${sl1}, no grid ${sr2}, no loop ${sr3}`);
+
+// 40 BPM METER: tempo, not beat position
+const m = [[120, 120], [120.03, 120], [120.1, 120], [121, 120], [120, 125], [0, 120]].map(x => NS7S.bpmMeterLight(x[0], x[1]));
+check("BPM METER: centre when the BPMs match, leans to the faster deck", m.join(" ") === "6 6 5 2 11 0", `lights ${m.join(" ")} (expect 6 6 5 2 11 0)`);
+vals[A + "bpm"] = 100; vals[G + "bpm"] = 100; NS7S.bpmMeterShown = -1; reset(); NS7S.updatePhase();
+const centre = lit(0x36, 6); reset(); vals[G + "beat_distance"] = 0.7; vals[G + "play"] = 0; NS7S.updatePhase();
+check("BPM METER: steady while a deck is scratched or stopped", centre && sent.length === 0, `centre ${centre}, changes while juggling: ${sent.length}`);
+
+// 19 / 20 hot cue lights and DELETE CUE
+vals[G + "hotcue_2_status"] = 0; reset(); setRaw(G, "hotcue_1_status", 1);
+const white = lit(0x21, 0x02);
+reset(); tap(NS7S.deleteButton, 0x33); const armed = lit(0x20, 0x01) && lit(0x21, 0x01);
+reset(); NS7S.hotcue(0, 0x34, 0x7f, 0x91, G); NS7S.hotcue(0, 0x34, 0x00, 0x81, G);
+const erased = did(G + "hotcue_1_clear=1") && !d.deleteMode && lit(0x20, 0x00);
+reset(); tap(NS7S.deleteButton, 0x33); tap(NS7S.deleteButton, 0x33); const cancelled = !d.deleteMode && calls.length === 0;
+reset(); NS7S.deleteButton(0, 0x33, 0x7f, 0x91, G); NS7S.hotcue(0, 0x34, 0x7f, 0x91, G); NS7S.hotcue(0, 0x35, 0x7f, 0x91, G);
+const held = did(G + "hotcue_1_clear=1") && did(G + "hotcue_2_clear=1") && d.deleteMode; NS7S.deleteButton(0, 0x33, 0x00, 0x81, G);
+check("hot cues: white when stored, red while DELETE is armed; DELETE erases one, or several while held",
+  white && armed && erased && cancelled && held && !d.deleteMode, `white ${white}, armed ${armed}, erased ${erased}, cancelled ${cancelled}, held ${held}`);
+reset(); NS7S.refreshLights();
+check("lights are sent again after start-up", lit(0x21, 0x02) && lit(0x20, 0x00), `${sent.length} light messages`);
+engine.setValue = realSet;
+
 NS7S.shutdown();
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

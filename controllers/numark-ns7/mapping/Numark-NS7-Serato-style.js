@@ -21,7 +21,7 @@
 // Motor OFF: platter = jog (nudge) while playing, scrub while stopped.
 
 var NS7S = {};
-NS7S.VERSION = "0.11";
+NS7S.VERSION = "0.12";
 NS7S.DEBUG = true;              // diagnostic lines in Mixxx's log (mixxx.log)
 NS7S.log = function(d, what) {
     if (!NS7S.DEBUG) { return; }
@@ -136,6 +136,7 @@ NS7S.init = function(_id, _debugging) {
     NS7S.lastXfader = 0.5;
 
     NS7S.connections = [];
+    NS7S.lightConnections = [];
     NS7S.connect("[Master]", "VuMeterL", NS7S.updateVu);
     NS7S.connect("[Master]", "VuMeterR", NS7S.updateVu);
     NS7S.connect("[Channel1]", "VuMeter", NS7S.updateVu);
@@ -150,6 +151,7 @@ NS7S.init = function(_id, _debugging) {
     NS7S.decks.forEach(function(d) {
         d.connectLeds();
     });
+    NS7S.bpmMeterShown = -1;
     NS7S.phaseTimer = engine.beginTimer(60, NS7S.updatePhase);
     // pitch faders only take over once moved past the deck's current pitch
     // (after instant doubles, sync, or a track load that keeps the tempo)
@@ -182,6 +184,8 @@ NS7S.init = function(_id, _debugging) {
                 " balance=" + engine.getValue("[Master]", "balance").toFixed(2));
         }, true);
     }
+    engine.beginTimer(800, NS7S.refreshLights, true);
+    engine.beginTimer(2500, NS7S.refreshLights, true);
     // Serato starts with the selector in the crates; wait for the skin
     engine.beginTimer(1500, function() { NS7S.setFocus(NS7S.SIDEBAR); }, true);
 
@@ -207,8 +211,23 @@ NS7S.connect = function(group, key, cb) {
     if (c) {
         c.trigger();
         NS7S.connections.push(c);
+        NS7S.lightConnections.push(c);
     }
     return c;
+};
+
+// Sends every light again. The NS7 can lose the lights sent while it is still busy starting up (it has just
+// been told to switch everything off when the mapping is reloaded, and it is answering the request for all its
+// knob positions), and a hot cue light is otherwise only sent when the cue changes.
+NS7S.refreshLights = function() {
+    NS7S.lightConnections.forEach(function(c) { c.trigger(); });
+    NS7S.decks.forEach(function(d) {
+        NS7S.led(d.out.del, d.deleteMode ? NS7S.ON : NS7S.OFF);
+        d.updateHotLeds();
+        d.updateMotorLed();
+        d.updateLoopLeds();
+    });
+    NS7S.bpmMeterShown = -1;
 };
 
 // ---- Deck -------------------------------------------------------------------
@@ -216,8 +235,9 @@ NS7S.Deck = function(index) {
     this.index = index;
     this.group = "[Channel" + (index + 1) + "]";
     this.out = NS7S.OUT.deck[index];
-    this.deleteHeld = false;
+    this.deleteMode = false; this.deleteDown = false; this.deleteCancel = false; this.deleteUsed = false;
     this.loopAuto = true;
+    this.loopSel = 0;           // the saved loop SELECT chose last (hot cue number)
     this.rangeIndex = 0;
     this.motorOn = NS7S.motorOnAtStart;
     this.reverse = false;
@@ -300,16 +320,20 @@ NS7S.Deck.prototype.connectLeds = function() {
         NS7S.led(o.zero, Math.abs(v) < 0.0001 ? NS7S.ON : NS7S.OFF);
     });
     for (var i = 0; i < 5; i++) {
-        (function(n) {
-            NS7S.connect(g, "hotcue_" + (n + 1) + "_status", function(v) {
-                // 0 = empty, 1 = set, 2 = playing from it
-                NS7S.led(o.hot[n], v === 2 ? NS7S.WHITE : (v === 1 ? NS7S.RED : NS7S.OFF));
-            });
-        })(i);
+        NS7S.connect(g, "hotcue_" + (i + 1) + "_status", function() { self.updateHotLeds(); });
     }
     NS7S.led(o.del, NS7S.OFF);
     this.updateMotorLed();
     this.updateLoopLeds();
+};
+
+// Hot cue lights, as on the NS7 with Serato: dark = empty, white = a cue is stored. While DELETE is armed the
+// stored ones turn red: those are the ones a press will erase.
+NS7S.Deck.prototype.updateHotLeds = function() {
+    for (var i = 0; i < 5; i++) {
+        var set = engine.getValue(this.group, "hotcue_" + (i + 1) + "_status") > 0;
+        NS7S.led(this.out.hot[i], set ? (this.deleteMode ? NS7S.RED : NS7S.WHITE) : NS7S.OFF);
+    }
 };
 
 NS7S.Deck.prototype.motor = function(what, value) {
@@ -546,8 +570,20 @@ NS7S.Deck.prototype.onPlay = function(v) {
     }
 };
 
+// SYNC, as on the NS7 with Serato: one press matches this deck's tempo to the other deck, once. It does not
+// lock the decks together and it does not move the beats. (Mixxx's sync lock, when switched on from the screen,
+// is switched off first: a locked deck ignores a one-time match.) The light is on while the button is down,
+// and shows the lock if someone switches that on from the screen.
 NS7S.sync = function(_ch, _ctl, value, status, group) {
-    if (NS7S.pressed(value, status)) { script.toggleControl(group, "sync_enabled"); }
+    var d = NS7S.deck(group);
+    if (!NS7S.pressed(value, status)) {
+        NS7S.led(d.out.sync, engine.getValue(group, "sync_enabled") ? NS7S.ON : NS7S.OFF);
+        return;
+    }
+    if (engine.getValue(group, "sync_enabled")) { engine.setValue(group, "sync_enabled", 0); }
+    engine.setValue(group, "beatsync_tempo", 1);
+    engine.setValue(group, "beatsync_tempo", 0);
+    NS7S.led(d.out.sync, NS7S.ON);
 };
 
 NS7S.keylock = function(_ch, _ctl, value, status, group) {
@@ -558,13 +594,34 @@ NS7S.bpmTap = function(_ch, _ctl, value, status, group) {
     engine.setValue(group, "bpm_tap", NS7S.pressed(value, status) ? 1 : 0);
 };
 
-NS7S.trackPrev = function(_ch, _ctl, value, status, group) {
-    engine.setValue(group, "back", NS7S.pressed(value, status) ? 1 : 0);
+// TRACK FORWARD / TRACK BACK, as on the NS7 with Serato. FORWARD loads the next track of the list. BACK goes to
+// the start of the track; pressed again within its first seconds it loads the previous track of the list.
+// "Next" and "previous" are counted from the track selected in the library. Like LOAD, loading never replaces a
+// playing track (loadOnlyWhenStopped); going back to the start of a playing track is allowed.
+NS7S.TRACK_BACK_RESTART_S = 3;
+NS7S.trackSkip = function(dir) {
+    return function(_ch, _ctl, value, status, group) {
+        if (!NS7S.pressed(value, status)) { return; }
+        var d = NS7S.deck(group);
+        if (dir < 0) {
+            var secs = engine.getValue(group, "playposition") * engine.getValue(group, "duration");
+            if (secs > NS7S.TRACK_BACK_RESTART_S) {
+                d.jumped();
+                engine.setValue(group, "playposition", 0);
+                return;
+            }
+        }
+        if (NS7S.loadOnlyWhenStopped && engine.getValue(group, "play")) { return; }
+        NS7S.setFocus(NS7S.TRACKS);
+        var move = dir < 0 ? "MoveUp" : "MoveDown";
+        engine.setValue("[Library]", move, 1);
+        engine.setValue("[Library]", move, 0);
+        d.loadAt = Date.now();
+        engine.setValue(group, "LoadSelectedTrack", 1);
+    };
 };
-
-NS7S.trackNext = function(_ch, _ctl, value, status, group) {
-    engine.setValue(group, "fwd", NS7S.pressed(value, status) ? 1 : 0);
-};
+NS7S.trackPrev = NS7S.trackSkip(-1);
+NS7S.trackNext = NS7S.trackSkip(1);
 
 NS7S.bleep = function(_ch, _ctl, value, status, group) {
     engine.setValue(group, "reverseroll", NS7S.pressed(value, status) ? 1 : 0);
@@ -636,10 +693,22 @@ NS7S.bendUp = function(_ch, _ctl, value, status, group) {
 };
 
 // ---- hot cues --------------------------------------------------------------
+// DELETE CUE, as on the NS7 with Serato. A press arms it (the button lights, stored hot cues turn red) and the
+// next hot cue pressed is erased. Held down, it erases every hot cue pressed until it is let go. A second
+// press without erasing anything disarms it.
 NS7S.deleteButton = function(_ch, _ctl, value, status, group) {
     var d = NS7S.deck(group);
-    d.deleteHeld = NS7S.pressed(value, status);
-    NS7S.led(d.out.del, d.deleteHeld ? NS7S.ON : NS7S.OFF);
+    if (NS7S.pressed(value, status)) {
+        d.deleteDown = true;
+        d.deleteCancel = d.deleteMode;          // already armed: this press is the "never mind"
+        d.deleteUsed = false;
+        d.deleteMode = true;
+    } else {
+        d.deleteDown = false;
+        if (d.deleteCancel || d.deleteUsed) { d.deleteMode = false; }
+    }
+    NS7S.led(d.out.del, d.deleteMode ? NS7S.ON : NS7S.OFF);
+    d.updateHotLeds();
 };
 
 NS7S.hotcue = function(_ch, ctl, value, status, group) {
@@ -647,8 +716,14 @@ NS7S.hotcue = function(_ch, ctl, value, status, group) {
     var base = d.index === 0 ? 0x13 : 0x34;
     var n = ctl - base + 1;
     var down = NS7S.pressed(value, status);
-    if (d.deleteHeld) {
-        if (down) { engine.setValue(group, "hotcue_" + n + "_clear", 1); }
+    if (d.deleteMode) {
+        if (!down) { return; }
+        engine.setValue(group, "hotcue_" + n + "_clear", 1);
+        engine.setValue(group, "hotcue_" + n + "_clear", 0);
+        d.deleteUsed = true;
+        if (!d.deleteDown) { d.deleteMode = false; }
+        NS7S.led(d.out.del, d.deleteMode ? NS7S.ON : NS7S.OFF);
+        d.updateHotLeds();
         return;
     }
     NS7S.log(d, "HOT " + n + (down ? " down" : " up"));
@@ -668,7 +743,56 @@ NS7S.loopMode = function(_ch, _ctl, value, status, group) {
     d.updateLoopLeds();
 };
 
-// four buttons: auto = 1/2/4/8-beat loops; manual = in / out / auto loop / reloop
+// SELECT, as on the NS7 with Serato: steps through the loops saved in the track and makes the next one the
+// current loop without switching it on; ON / OFF and RELOOP then work on it. Serato's saved loops 1-8 are Mixxx's
+// hot cues 9-16 (that is where Mixxx's Serato import puts them, and where the skin's loop slots save them).
+// With a loop in point but no out point yet, SELECT cancels that unfinished loop.
+NS7S.SAVED_LOOP_SLOTS = [9, 10, 11, 12, 13, 14, 15, 16];
+NS7S.LOOP_CUE = 4;                  // Mixxx's hotcue_N_type for a saved loop
+NS7S.selectLoop = function(d) {
+    var g = d.group;
+    var start = engine.getValue(g, "loop_start_position"), end = engine.getValue(g, "loop_end_position");
+    if (start >= 0 && end < 0) {
+        engine.setValue(g, "loop_remove", 1);
+        engine.setValue(g, "loop_remove", 0);
+        return;
+    }
+    var saved = NS7S.SAVED_LOOP_SLOTS.filter(function(n) {
+        var from = engine.getValue(g, "hotcue_" + n + "_position"), to = engine.getValue(g, "hotcue_" + n + "_endposition");
+        return engine.getValue(g, "hotcue_" + n + "_type") === NS7S.LOOP_CUE && from >= 0 && to > from;
+    });
+    if (!saved.length) { return; }
+    var next = saved.filter(function(n) { return n > d.loopSel; })[0] || saved[0];
+    d.loopSel = next;
+    if (engine.getValue(g, "loop_enabled")) {           // leave the loop that is playing before changing it
+        engine.setValue(g, "reloop_toggle", 1);
+        engine.setValue(g, "reloop_toggle", 0);
+    }
+    var from = engine.getValue(g, "hotcue_" + next + "_position"), to = engine.getValue(g, "hotcue_" + next + "_endposition");
+    // Mixxx drops a loop whose start is not before its end, so set the two in the order that never crosses
+    if (end >= 0 && from >= end) {
+        engine.setValue(g, "loop_end_position", to); engine.setValue(g, "loop_start_position", from);
+    } else {
+        engine.setValue(g, "loop_start_position", from); engine.setValue(g, "loop_end_position", to);
+    }
+};
+
+// RELOOP, as on the NS7 with Serato: jumps to the start of the loop and switches it on; already looping, it
+// jumps to the start and keeps looping. Without a loop it does nothing.
+NS7S.reloop = function(d) {
+    var g = d.group;
+    var start = engine.getValue(g, "loop_start_position"), end = engine.getValue(g, "loop_end_position");
+    if (start < 0 || end <= start) { return; }
+    d.jumped();
+    engine.setValue(g, "loop_in_goto", 1);
+    engine.setValue(g, "loop_in_goto", 0);
+    if (!engine.getValue(g, "loop_enabled")) {
+        engine.setValue(g, "reloop_toggle", 1);
+        engine.setValue(g, "reloop_toggle", 0);
+    }
+};
+
+// four buttons: auto = 1/2/4/8-beat loops; manual = in / out / select / reloop
 NS7S.loopButton = function(_ch, ctl, value, status, group) {
     var d = NS7S.deck(group);
     var n = ctl - (d.index === 0 ? 0x28 : 0x49);
@@ -677,9 +801,14 @@ NS7S.loopButton = function(_ch, ctl, value, status, group) {
         if (down) { engine.setValue(group, "beatloop_" + [1, 2, 4, 8][n] + "_toggle", 1); }
         return;
     }
-    var keys = ["loop_in", "loop_out", "beatloop_activate", "reloop_toggle"];
-    engine.setValue(group, keys[n], down ? 1 : 0);
-    d.jumped();
+    if (n === 2) {
+        if (down) { NS7S.selectLoop(d); }
+    } else if (n === 3) {
+        if (down) { NS7S.reloop(d); }
+    } else {
+        engine.setValue(group, n === 0 ? "loop_in" : "loop_out", down ? 1 : 0);
+        d.jumped();
+    }
     d.updateLoopLeds();
 };
 
@@ -704,18 +833,26 @@ NS7S.loopDouble = function(_ch, _ctl, value, status, group) {
     if (down) { engine.setValue(group, "loop_double", 1); }
 };
 
-// shift: moves the loop when one is on, otherwise jumps by the beat-jump size
+// SHIFT, as on the NS7 with Serato: moves the current loop left or right by its own length, whether it is
+// switched on or not. Without a loop it does nothing. With a beat grid Mixxx moves it (a playing loop keeps
+// playing, moved along); without one the two loop points are moved directly.
 NS7S.loopShift = function(dir) {
     return function(_ch, _ctl, value, status, group) {
         var d = NS7S.deck(group);
         var down = NS7S.pressed(value, status);
         NS7S.led(dir < 0 ? d.out.shiftL : d.out.shiftR, down ? NS7S.ON : NS7S.OFF);
         if (!down) { return; }
-        d.jumped();
-        if (engine.getValue(group, "loop_enabled")) {
-            engine.setValue(group, dir < 0 ? "loop_move_1_backward" : "loop_move_1_forward", 1);
-        } else {
-            engine.setValue(group, dir < 0 ? "beatjump_backward" : "beatjump_forward", 1);
+        var start = engine.getValue(group, "loop_start_position"), end = engine.getValue(group, "loop_end_position");
+        if (start < 0 || end <= start) { return; }
+        var len = end - start;                                  // in samples: two per frame
+        var bpm = engine.getValue(group, "file_bpm"), rate = engine.getValue(group, "track_samplerate");
+        if (engine.getValue(group, "loop_enabled")) { d.jumped(); }
+        if (bpm > 0 && rate > 0) {
+            engine.setValue(group, "loop_move", dir * (len / 2 / rate) * bpm / 60);
+        } else if (dir > 0) {
+            engine.setValue(group, "loop_end_position", end + len); engine.setValue(group, "loop_start_position", end);
+        } else if (start - len >= 0) {
+            engine.setValue(group, "loop_start_position", start - len); engine.setValue(group, "loop_end_position", start);
         }
     };
 };
@@ -827,16 +964,22 @@ NS7S.faderStartCheck = function(v) {
     }
 };
 
-// phase meter: 1..11, 6 = beats lined up; 0 = off when a deck is stopped
+// BPM METER (the row of lights above MASTER), as Numark describes it: it compares the tempo of the two decks.
+// The white centre light (6 of 11) means the BPMs match; otherwise the lit light leans towards the faster deck,
+// further out for a bigger difference. Dark unless both decks have a track with a BPM.
+// The steps are in BPM: the first one off centre is already a difference you can hear drift within a few bars.
+NS7S.BPM_METER_STEPS = [0.05, 0.2, 0.5, 1, 2];      // up to this difference: centre, 1, 2, 3, 4 lights out; beyond: 5
+NS7S.bpmMeterLight = function(bpm1, bpm2) {
+    if (!(bpm1 > 0) || !(bpm2 > 0)) { return 0; }
+    var diff = Math.abs(bpm1 - bpm2), out = 0;
+    while (out < NS7S.BPM_METER_STEPS.length && diff >= NS7S.BPM_METER_STEPS[out]) { out++; }
+    return 6 + (bpm1 > bpm2 ? -out : out);              // deck 1 is on the left
+};
 NS7S.updatePhase = function() {
-    if (!engine.getValue("[Channel1]", "play") || !engine.getValue("[Channel2]", "play")) {
-        NS7S.led(NS7S.OUT.phase, 0x00);
-        return;
-    }
-    var p = engine.getValue("[Channel1]", "beat_distance") - engine.getValue("[Channel2]", "beat_distance");
-    if (p > 0.5) { p -= 1; }
-    if (p < -0.5) { p += 1; }
-    NS7S.led(NS7S.OUT.phase, Math.max(1, Math.min(11, Math.round(6 + p * 10))));
+    var light = NS7S.bpmMeterLight(engine.getValue("[Channel1]", "bpm"), engine.getValue("[Channel2]", "bpm"));
+    if (light === NS7S.bpmMeterShown) { return; }
+    NS7S.bpmMeterShown = light;
+    NS7S.led(NS7S.OUT.phase, light);
 };
 
 // ---- library ---------------------------------------------------------------

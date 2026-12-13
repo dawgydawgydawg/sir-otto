@@ -1,4 +1,4 @@
-# Numark NS7 (Serato style) for Mixxx 2.5 — v0.11
+# Numark NS7 (Serato style) for Mixxx 2.5 — v0.12
 
 Original Numark NS7 (USB 15e4:0071), 2 decks. Linux needs the Ozzy driver: [`docs/linux-setup.md`](../../docs/linux-setup.md).
 
@@ -30,13 +30,13 @@ Speed comes from the NS7's own timing clock (2,822,400 Hz) per encoder step, cal
     Play while holding = keeps playing and starts the motor;
   - paused elsewhere: sets the cue point there.
 - Hot cues held on a paused deck: same preview as Cue.
-- Delete + hot cue = clear it. Hot cue lights: red = set, white = playing.
+- DELETE CUE: a press arms it for one hot cue, held it erases every hot cue pressed. Hot cue lights: white = stored, red while DELETE is armed.
 - New hot cues get Serato DJ Pro's colour for their number (1 red, 2 orange, 3 blue, 4 yellow, 5 green, 6 pink,
   7 cyan, 8 purple); cues that come with a track keep their own colours. Turn off with `seratoCueColors`.
-- Loops: mode button switches auto (1/2/4/8 beats) and manual (in / out / auto loop / reloop); ½×, 2×, shift (moves the loop, or beat-jumps).
-- Pitch fader 14-bit with a small dead zone at 0 (light shows 0 %), range button 8/16/50 %, bend buttons. Keylock, sync, tap, reverse, bleep.
+- Loops: mode button switches auto (1/2/4/8 beats) and manual (in / out / select / reloop); ½×, 2×, shift (moves the loop by its own length). SELECT steps through the track's saved loops.
+- Pitch fader 14-bit with a small dead zone at 0 (light shows 0 %), range button 8/16/50 %, bend buttons. Keylock, sync (one tempo match per press), tap, reverse, bleep. TRACK buttons: next track / start of track, then previous track.
 
-**Mixer** — 14-bit gain/EQ/faders/crossfader, cue fader (left deck 1, middle both, right deck 2), cue/master switch, master/booth/phones, VU meters (channel or master by the front switch), fader start, crossfader reverse, beat-phase meter.
+**Mixer** — 14-bit gain/EQ/faders/crossfader, cue fader (left deck 1, middle both, right deck 2), cue/master switch, master/booth/phones, VU meters (channel or master by the front switch), fader start, crossfader reverse, BPM meter (tempo of the two decks, as Numark describes it).
 
 **Library, Serato style** — the selector starts in the crates; the knob scrolls the selected panel; pressing it
 switches between crates and tracks; FWD = tracks, BACK = crates (in the crates: close sub-crate / go up);
