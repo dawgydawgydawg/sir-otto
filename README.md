@@ -157,8 +157,7 @@ Got gear that should work this way? Open an issue with the controller model and 
 ## Credits
 
 - **DJ Soul Rebel**: controller testing, vinyl and turntablism. Every platter, cue and scratch behaviour in the
-  mappings was tuned against his hands-on testing on real hardware. Sir Otto, the guy in the logo, is his
-  caricature.
+  mappings was tuned against his hands-on testing on real hardware.
 - NS7 MIDI tables: DJ QUARTZ ("NS7 MIDI Chart v1.1") and the Mixxx forum's NS7 mapping journal
   (links in [`controllers/numark-ns7/reference/SOURCES.md`](controllers/numark-ns7/reference/SOURCES.md)).
 - Linux NS7 audio and MIDI: the [Ozzy](https://github.com/mischa85/Ozzy) driver.
