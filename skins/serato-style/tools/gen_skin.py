@@ -54,7 +54,8 @@ def spacer(policy="me,min", size=None):
     return group([], obj="Spacer", policy=policy, size=size)
 
 def conn(key, button=None, from_widget=None, to_widget=None, prop=None, transform=None):
-    s = "<Connection>" + tag("ConfigKey", key)
+    # test stand-ins ([Skin],vctest_*) are read from mixxx.cfg, so a test can start from any state
+    s = "<Connection>" + (tag("ConfigKey", key, persist="true") if key.startswith("[Skin],vctest") else tag("ConfigKey", key))
     if transform: s += tag("Transform", transform)
     if button: s += tag("ButtonState", button)
     if from_widget is not None: s += tag("ConnectValueFromWidget", "true" if from_widget else "false")
@@ -251,10 +252,83 @@ def meter_gain(g):
           tag("PeakFallTime", "60") + tag("PeakFallStep", "2") + conn(f"{g},vu_meter") + "</VuMeter>")
     return group([knob, group([vu], obj="VuBox", policy="f,me")], layout="vertical", obj="GainCol", policy="f,me")
 
+# ---- vinyl control (DVS): Serato's ABS / REL / INT
+# Mixxx: [ChannelN],vinylcontrol_enabled (0 = Serato's INT) and vinylcontrol_mode (0 absolute, 1 relative, 2 constant).
+# The buttons show by themselves on a deck that has a Vinyl Control input set in Preferences > Sound Hardware
+# ([ChannelN],input_configured), as Serato shows them once DVS hardware is there. View > Show Vinyl Control Section
+# ([Skin],show_vinylcontrol, Ctrl+3) shows them on every deck.
+VC_SHOW = "[Skin],show_vinylcontrol"
+VC_TEST = os.environ.get("SIROTTO_VC_TEST")   # tests only: skin-owned stand-ins for Mixxx's read-only / guarded controls
+
+def vc_keys(g):
+    """(enabled, mode, input configured) for a deck."""
+    if VC_TEST:
+        n = g[-2]
+        return f"[Skin],vctest_en{n}", f"{g},vinylcontrol_mode", f"[Skin],vctest_in{n}"
+    return f"{g},vinylcontrol_enabled", f"{g},vinylcontrol_mode", f"{g},input_configured"
+
+def vc_shown(g, shown, hidden=None, layout="horizontal"):
+    """shown() while the section is on or the deck has a vinyl input; hidden() (if any) otherwise."""
+    inp = vc_keys(g)[2]
+    auto = [only_if(inp, 1, shown(False), layout=layout)] + ([only_if(inp, 0, hidden(), layout=layout)] if hidden else [])
+    return [only_if(VC_SHOW, 1, shown(True), layout=layout), only_if(VC_SHOW, 0, auto, layout=layout)]
+VC_TIPS = {"ABS": "Absolute: the needle's place on the timecode record is the place in the track. Needle drops work.",
+           "REL": "Relative: the record sets speed and direction only. Needle drops and skips are ignored.",
+           "INT": "Internal: no vinyl control. The deck plays by itself.",
+           "CON": "Constant (a Mixxx mode): the track keeps the record's last speed. Options > Vinyl Control changes it."}
+
+def only_if(key, value, children, negate=False, layout="horizontal"):
+    """Wrapper shown only while a control has (or, with negate, has not) a value. Hidden, it takes no room."""
+    t = f"<IsEqual>{value}</IsEqual>" + ("<Not/>" if negate else "")
+    return group(children, layout=layout, obj="VcWrap", policy="min,min", extra=conn(key, prop="visible", transform=t))
+
+def set_button(text, sets, obj, size, tip):
+    """A button that writes fixed values: sets = [(control, value), ...], in that order, when pressed."""
+    s = ("<PushButton>" + tag("ObjectName", obj) + tag("Tooltip", escape(tip)) + tag("Size", size) + tag("SizePolicy", "f,f") +
+         tag("NumberStates", "1") + "<State>" + tag("Number", "0") + tag("Text", escape(text)) + "</State>")
+    for key, value in sets:
+        s += ("<Connection>" + tag("ConfigKey", key) + tag("Transform", f"<IsEqual>{value}</IsEqual>") +
+              tag("ButtonState", "LeftButton") + tag("EmitOnDownPress", "true") +
+              tag("ConnectValueToWidget", "false") + "</Connection>")
+    return s + "</PushButton>"
+
+def vc_lit(text, obj, size, toggles_section=False):
+    if toggles_section:   # the lit badge opens and closes the section
+        return ("<PushButton>" + tag("ObjectName", obj) + tag("Tooltip", escape(
+                    VC_TIPS[text] + " Click: show or hide ABS / REL / INT (also View > Show Vinyl Control Section).")) +
+                tag("Size", size) + tag("SizePolicy", "f,f") + tag("NumberStates", "2") +
+                "".join("<State>" + tag("Number", str(i)) + tag("Text", text) + "</State>" for i in (0, 1)) +
+                conn(VC_SHOW, button="LeftButton") + "</PushButton>")
+    return "<Label>" + tag("ObjectName", obj) + tag("Text", text) + tag("Tooltip", escape(VC_TIPS[text])) + tag("Size", size) + \
+           tag("SizePolicy", "f,f") + tag("Alignment", "center") + "</Label>"
+
+def vc_cells(g, size, lit="VcLit", unlit="VcBtn", lit_toggles=False):
+    """[ABS, REL, INT]: the mode in use is lit; a press on another one switches to it."""
+    en, mode, _ = vc_keys(g)
+    cells = []
+    for text, m in (("ABS", 0), ("REL", 1)):
+        on = only_if(en, 1, [only_if(mode, m, [vc_lit(text, lit, size, lit_toggles)]),
+                             only_if(mode, m, [set_button(text, [(mode, m)], unlit, size, VC_TIPS[text])], negate=True)])
+        off = only_if(en, 0, [set_button(text, [(mode, m), (en, 1)], unlit, size, VC_TIPS[text])])
+        cells.append(group([on, off], obj="VcWrap", policy="f,f", size=size))
+    on = only_if(en, 1, [set_button("INT", [(en, 0)], unlit, size, VC_TIPS["INT"])])
+    off = only_if(en, 0, [vc_lit("INT", lit, size, lit_toggles)])
+    cells.append(group([on, off], obj="VcWrap", policy="f,f", size=size))
+    return cells
+
+def vc_current(g, size, obj="DeckMode"):
+    """Only the mode in use, as one badge (the section is closed). A click opens the section."""
+    en, mode, _ = vc_keys(g)
+    on = only_if(en, 1, [only_if(mode, m, [vc_lit(t, obj, size, True)]) for t, m in (("ABS", 0), ("REL", 1), ("CON", 2))])
+    off = only_if(en, 0, [vc_lit("INT", obj, size, True)])
+    return group([on, off], obj="VcWrap", policy="f,f", size=size)
+
 def badge(n):
+    g = f"[Channel{n}]"
     num = label(str(n), "DeckBadge", size="24f,24f", align="center")
-    mode = label("INT", "DeckMode", size="28f,16f", align="center")
-    return group([num, mode, spacer(policy="f,me")], layout="vertical", obj="BadgeCol", policy="f,me")
+    modes = vc_shown(g, lambda by_menu: vc_cells(g, "28f,16f", lit="DeckMode", unlit="DeckModeOff", lit_toggles=by_menu),
+                     hidden=lambda: [vc_current(g, "28f,16f")], layout="vertical")
+    return group([num] + modes + [spacer(policy="f,me")], layout="vertical", obj="BadgeCol", policy="f,me")
 
 MODES = [("ver", "VERTICAL"), ("hor", "HORIZONTAL"), ("ext", "EXTENDED"), ("lib", "LIBRARY")]  # Serato's order
 
@@ -463,7 +537,8 @@ def vdisc(g, n):
 def vdeck_block(g, n):
     start = icon_button(f"{g},start", ["prev_w"], obj="TransportBtn", momentary=True, size="30f,24f", tip="back_start")
     play = icon_button(f"{g},play", ["play_w", "play_b"], obj="PlayBtn", size="69f,24f", display=f"{g},play_indicator", tip="play_cue_set")
-    trans = group([spacer(policy="me,f", size="1me,1f"), start, gap(3), play], obj="VOver", policy="me,f", size="0me,24f")
+    modes = vc_shown(g, lambda by_menu: vc_cells(g, "28f,24f"))   # 3 x 28 + spacing: a gap stays before the transport buttons
+    trans = group(modes + [spacer(policy="me,f", size="1me,1f"), start, gap(3), play], obj="VOver", policy="me,f", size="0me,24f")
     prog = ("<Overview>" + tag("ObjectName", "ProgressStrip") + tag("Size", "0me,4f") + tag("SizePolicy", "me,f") +
             tag("Group", g) + conn(f"{g},playposition") + tag("BgColor", "#111111") + tag("SignalColor", "#111111") +
             tag("SignalRGBLowColor", "#111111") + tag("SignalRGBMidColor", "#111111") + tag("SignalRGBHighColor", "#111111") +
@@ -662,7 +737,7 @@ def library():
     fs_plus = button("A+", "[Library],font_size_increment", obj="TopBtn", states=1, momentary=True, size="28f,22f", policy="f,f")
     search = group([fs_minus, fs_plus, spacer(policy="me,f", size="1me,1f"), "<SearchBox>" + tag("ObjectName", "Search") +
                     tag("Size", "300f,24f") + "</SearchBox>"], obj="LibToolbar", policy="me,f", size="0me,32f")
-    table = group([search, "<Library>" + tag("ShowButtonText", "false") +
+    table = group([search, "<Library>" + tag("ShowButtonText", "true") +
                    tag("TrackTableBackgroundColorOpacity", "0.25") + "</Library>"],
                   layout="vertical", obj="LibRight", policy="me,me")
     side = group(["<LibrarySidebar></LibrarySidebar>"], layout="vertical", obj="LibSide", policy="min,me", minsize="160,0")
@@ -845,7 +920,13 @@ def qss():
 #Deck1, #Deck2 {{ background-color: {t['panel']}; border: 1px solid {t['deckline']}; qproperty-layoutSpacing: 4; padding: 3px; }}
 #BadgeCol, #PitchCol, #NudgeCol, #DeckMain, #DeckLower, #DeckControls, #VDeckCol, #GainCol, #TabCol, #DeckInfo {{ qproperty-layoutSpacing: 3; }}
 #DeckBadge {{ background-color: {t['blue']}; color: #ffffff; font-size: 16px; font-weight: bold; }}
-#DeckMode {{ background-color: {t['blue']}; color: #ffffff; font-size: 9px; font-weight: bold; }}
+#DeckMode {{ background-color: {t['blue']}; color: #ffffff; font-size: 9px; font-weight: bold; border: none; }}
+#DeckMode:hover {{ background-color: {t['blue']}; }}
+#DeckModeOff {{ background-color: #000000; color: #9a9a9a; font-size: 9px; font-weight: bold; border: none; }}
+#VcWrap {{ background-color: transparent; qproperty-layoutSpacing: 3; padding: 0; margin: 0; border: none; }}
+#VcBtn {{ background-color: #000000; color: #9a9a9a; font-size: 11px; font-weight: bold; border: none; border-radius: 2px; }}
+#VcLit {{ background-color: {t['blue']}; color: #ffffff; font-size: 11px; font-weight: bold; border-radius: 2px;
+  qproperty-alignment: 'AlignHCenter | AlignVCenter'; }}
 #DeckHeader {{ background-color: #000000; padding: 2px 6px; qproperty-layoutSpacing: 8; }}
 #TrackTitle {{ font-size: 17px; color: #ffffff; }}
 #TrackArtist {{ font-size: 12px; color: #cfcfcf; }}
@@ -1002,6 +1083,26 @@ QScrollBar:horizontal {{ background: #0b0b0b; height: 10px; }}
 QScrollBar::handle:horizontal {{ background: #333333; min-width: 20px; }}
 QSplitter::handle {{ background-color: #1a1a1a; }}
 QToolTip {{ background-color: #1a1a1a; color: #ffffff; border: 1px solid #444444; }}
+
+/* menu bar, menus and pop-ups. The skin's text is light everywhere, so everything that opens from it needs the skin's
+   own dark background too: left to the desktop theme, a light theme gives white text on white. */
+#MainMenu, QMenuBar {{ background-color: {t['top']}; color: #d6d6d6; border: none; }}
+#MainMenu::item, QMenuBar::item {{ background-color: transparent; color: #d6d6d6; padding: 3px 8px 2px 8px; }}
+#MainMenu::item:selected, #MainMenu::item:pressed, QMenuBar::item:selected, QMenuBar::item:pressed {{
+  background-color: {t['blue']}; color: #ffffff; }}
+QMenu, WTrackMenu, WCueMenuPopup, WCoverArtMenu {{ background-color: #1c1c1c; color: #e6e6e6; border: 1px solid #444444; }}
+QMenu::item:selected {{ background-color: {t['blue']}; color: #ffffff; }}
+QMenu::item:disabled {{ color: #6f6f6f; }}
+QMenu::separator {{ height: 1px; background-color: #3a3a3a; margin: 4px 6px; }}
+QMenu QCheckBox, QMenu QLabel, WCueMenuPopup QLabel {{ color: #e6e6e6; background-color: transparent; }}
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextBrowser, QPlainTextEdit {{ background-color: #1c1c1c; color: #ffffff;
+  border: 1px solid #3a3a3a; selection-background-color: {t['blue']}; selection-color: #ffffff; }}
+QComboBox QAbstractItemView {{ background-color: #1c1c1c; color: #ffffff; selection-background-color: {t['blue']}; }}
+QPushButton {{ background-color: #2a2a2a; color: #e6e6e6; border: 1px solid #3a3a3a; padding: 2px 8px; }}
+QPushButton:disabled {{ color: #6f6f6f; }}
+/* the small buttons inside the track list (preview, BPM lock) keep Mixxx's own look */
+#LibraryPreviewButton, #LibraryBPMButton {{ background-color: transparent; border: none; padding: 0; }}
+QCheckBox, QRadioButton {{ color: #e6e6e6; background-color: transparent; }}
 """
 
 def main():

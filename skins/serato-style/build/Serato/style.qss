@@ -23,7 +23,13 @@
 #Deck1, #Deck2 { background-color: #262626; border: 1px solid #262626; qproperty-layoutSpacing: 4; padding: 3px; }
 #BadgeCol, #PitchCol, #NudgeCol, #DeckMain, #DeckLower, #DeckControls, #VDeckCol, #GainCol, #TabCol, #DeckInfo { qproperty-layoutSpacing: 3; }
 #DeckBadge { background-color: #0067a9; color: #ffffff; font-size: 16px; font-weight: bold; }
-#DeckMode { background-color: #0067a9; color: #ffffff; font-size: 9px; font-weight: bold; }
+#DeckMode { background-color: #0067a9; color: #ffffff; font-size: 9px; font-weight: bold; border: none; }
+#DeckMode:hover { background-color: #0067a9; }
+#DeckModeOff { background-color: #000000; color: #9a9a9a; font-size: 9px; font-weight: bold; border: none; }
+#VcWrap { background-color: transparent; qproperty-layoutSpacing: 3; padding: 0; margin: 0; border: none; }
+#VcBtn { background-color: #000000; color: #9a9a9a; font-size: 11px; font-weight: bold; border: none; border-radius: 2px; }
+#VcLit { background-color: #0067a9; color: #ffffff; font-size: 11px; font-weight: bold; border-radius: 2px;
+  qproperty-alignment: 'AlignHCenter | AlignVCenter'; }
 #DeckHeader { background-color: #000000; padding: 2px 6px; qproperty-layoutSpacing: 8; }
 #TrackTitle { font-size: 17px; color: #ffffff; }
 #TrackArtist { font-size: 12px; color: #cfcfcf; }
@@ -180,3 +186,23 @@ QScrollBar:horizontal { background: #0b0b0b; height: 10px; }
 QScrollBar::handle:horizontal { background: #333333; min-width: 20px; }
 QSplitter::handle { background-color: #1a1a1a; }
 QToolTip { background-color: #1a1a1a; color: #ffffff; border: 1px solid #444444; }
+
+/* menu bar, menus and pop-ups. The skin's text is light everywhere, so everything that opens from it needs the skin's
+   own dark background too: left to the desktop theme, a light theme gives white text on white. */
+#MainMenu, QMenuBar { background-color: #222222; color: #d6d6d6; border: none; }
+#MainMenu::item, QMenuBar::item { background-color: transparent; color: #d6d6d6; padding: 3px 8px 2px 8px; }
+#MainMenu::item:selected, #MainMenu::item:pressed, QMenuBar::item:selected, QMenuBar::item:pressed {
+  background-color: #0067a9; color: #ffffff; }
+QMenu, WTrackMenu, WCueMenuPopup, WCoverArtMenu { background-color: #1c1c1c; color: #e6e6e6; border: 1px solid #444444; }
+QMenu::item:selected { background-color: #0067a9; color: #ffffff; }
+QMenu::item:disabled { color: #6f6f6f; }
+QMenu::separator { height: 1px; background-color: #3a3a3a; margin: 4px 6px; }
+QMenu QCheckBox, QMenu QLabel, WCueMenuPopup QLabel { color: #e6e6e6; background-color: transparent; }
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextBrowser, QPlainTextEdit { background-color: #1c1c1c; color: #ffffff;
+  border: 1px solid #3a3a3a; selection-background-color: #0067a9; selection-color: #ffffff; }
+QComboBox QAbstractItemView { background-color: #1c1c1c; color: #ffffff; selection-background-color: #0067a9; }
+QPushButton { background-color: #2a2a2a; color: #e6e6e6; border: 1px solid #3a3a3a; padding: 2px 8px; }
+QPushButton:disabled { color: #6f6f6f; }
+/* the small buttons inside the track list (preview, BPM lock) keep Mixxx's own look */
+#LibraryPreviewButton, #LibraryBPMButton { background-color: transparent; border: none; padding: 0; }
+QCheckBox, QRadioButton { color: #e6e6e6; background-color: transparent; }

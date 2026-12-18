@@ -10,7 +10,22 @@ sed -i "s|^ResizableSkin .*|ResizableSkin $SKIN|" "$S/mixxx.cfg"
 if [ -n "$CFG" ]; then set -- $CFG; while [ $# -ge 3 ]; do printf "\n%s\n%s %s\n" "$1" "$2" "$3" >> "$S/mixxx.cfg"; shift 3; done; fi
 SCALE="${SCALE:-1}"; W=$((1920*SCALE)); H=$((1080*SCALE))
 D=:93; Xvfb $D -screen 0 ${W}x${H}x24 -nolisten tcp >/dev/null 2>&1 & XP=$!; sleep 1
-DISPLAY=$D ${HEAVY:-} flatpak run --env=QT_SCALE_FACTOR=$SCALE --command=mixxx org.mixxx.Mixxx --settingsPath "$S" --fullScreen \
+# shot <out.png>: the screen, plus every open menu / pop-up pasted on top. Menus have their own 32 bit windows,
+# which a grab of the 24 bit root shows as black boxes when no compositor runs.
+shot() {
+  DISPLAY=$D xwd -root -silent | magick xwd:- "$1"
+  for id in $(DISPLAY=$D xdotool search --onlyvisible --class "ixxx" 2>/dev/null); do
+    eval "$(DISPLAY=$D xdotool getwindowgeometry --shell $id 2>/dev/null)" || continue
+    [ "${WIDTH:-0}" -ge "$W" ] && continue; [ "${WIDTH:-0}" -lt 8 ] && continue
+    DISPLAY=$D xwd -id $id -silent 2>/dev/null | magick xwd:- -alpha off "$1.pop.png" 2>/dev/null &&
+      magick "$1" "$1.pop.png" -geometry +$X+$Y -composite "$1"; rm -f "$1.pop.png"
+  done
+}
+# NOFS=1: not full screen, so the menu bar shows. THEME=dark|light: the desktop's colour scheme (default light, as a bare X server gives)
+FS=--fullScreen; [ -n "$NOFS" ] && FS=
+TH=; [ "$THEME" = dark ] && TH="--env=QT_QPA_PLATFORMTHEME=gtk3 --env=GTK_THEME=Adwaita:dark"
+[ "$THEME" = light ] && TH="--env=QT_QPA_PLATFORMTHEME=gtk3 --env=GTK_THEME=Adwaita"
+DISPLAY=$D ${HEAVY:-} flatpak run --env=QT_SCALE_FACTOR=$SCALE $TH --command=mixxx org.mixxx.Mixxx --settingsPath "$S" $FS \
   "$HERE/render/tracks/Test Track A - 124 BPM.wav" "$HERE/render/tracks/Test Track B - 128 BPM.wav" > "$HERE/render/run.log" 2>&1 &
 sleep 20; for k in Escape Return; do DISPLAY=$D xdotool key $k; sleep 2; done
 for w in $(DISPLAY=$D xdotool search --onlyvisible --name "^Mixxx" 2>/dev/null | head -1); do DISPLAY=$D xdotool windowmove $w 0 0 windowsize $w $W $H; done
@@ -29,7 +44,13 @@ if [ -n "$DRAG" ]; then
   [ -n "$DRAGSHOT" ] && DISPLAY=$D xwd -root -silent | magick xwd:- "$DRAGSHOT"
   DISPLAY=$D xdotool mouseup 1; sleep 3
 fi
-DISPLAY=$D xwd -root -silent | magick xwd:- "$OUT"
+shot "$OUT"
+# optional extra screenshots in the same run: SHOTS="name:xdotool commands|name2:..." -> <out>-name.png after each
+if [ -n "$SHOTS" ]; then
+  IFS='|' read -ra ITEMS <<< "$SHOTS"
+  for it in "${ITEMS[@]}"; do n="${it%%:*}"; c="${it#*:}"; DISPLAY=$D xdotool $c; sleep 1.5
+    shot "${OUT%.png}-$n.png"; done
+fi
 flatpak kill org.mixxx.Mixxx 2>/dev/null; sleep 2; kill $XP 2>/dev/null
 grep -iE "skin.*(error|warn|fail)|could not|invalid" "$S/mixxx.log" | grep -viE "alsa|portal|dbus" | head -15
 echo "$OUT"

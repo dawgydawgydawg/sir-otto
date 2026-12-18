@@ -1,4 +1,4 @@
-# Serato-style skin for Mixxx 2.5 — v0.9
+# Serato-style skin for Mixxx 2.5 — v0.10
 
 A classic (XML) Mixxx 2.5 skin laid out like Serato DJ Pro's **Extended** view: top bar, two deck panels side by
 side (right deck mirrored), two full-width waveforms stacked, library with crates sidebar below.
@@ -69,6 +69,31 @@ caricature) beside it, over the middle of the window, and
   sets each effect's own beat setting. The Rane ONE's FX BEATS knob steps both units. Uses Mixxx's built-in effects.
 - **Track overviews** (Vertical): the whole track as a thin strip down the outside of each waveform, with its cues and
   where you are, as in Serato.
+- **Light or dark desktop theme**: the menu bar, every menu and pop-up, and the library's own buttons and fields use
+  the skin's dark colours. (Before, they took the desktop theme's background while the skin's text stayed light: on a
+  light theme the menu bar was white on white.)
+
+## Vinyl control (DVS): ABS / REL / INT
+Serato's three mode buttons, in the row above each platter (Vertical) or under the deck number (Extended, Horizontal).
+The mode in use is lit; press another one to switch.
+
+| Button | Serato | Mixxx setting it writes |
+|---|---|---|
+| **ABS** | absolute: the needle's place on the record is the place in the track | vinyl control on, mode absolute |
+| **REL** | relative: speed and direction only, needle drops ignored | vinyl control on, mode relative |
+| **INT** | internal: no vinyl control | vinyl control off |
+
+- **They show by themselves** on a deck that has a *Vinyl Control* input in Preferences > Sound Hardware > Input, as
+  Serato shows them once DVS hardware is connected. **View > Show Vinyl Control Section** (Ctrl+3) shows them on
+  every deck. With neither, the Extended and Horizontal views keep the single INT badge; a click on it opens the section.
+- Pressing ABS or REL on a deck with no vinyl input brings up Mixxx's own message, which offers to open the sound
+  settings.
+- The rest of Mixxx's vinyl settings are in **Preferences > Vinyl Control** (timecode type: Serato, Traktor or
+  MixVibes records and CDs; turntable speed; lead-in; signal quality scope) and **Options > Vinyl Control**.
+- Mixxx's third mode, *constant*, has no button; if it is set from the menu, no button is lit (the closed badge says CON).
+- **Tested**: every button and lit state, in a real Mixxx, with a stand-in for the vinyl input
+  (`SIROTTO_VC_TEST=1 python3 tools/gen_skin.py`). **Not tested: timecode records.** The decoding is Mixxx's own;
+  nobody on the project has DVS hardware yet, so reports are welcome.
 
 ## Install
 Copy `build/Serato` to `~/.mixxx/skins/Serato`, then Mixxx → Preferences → Interface → Skin → **Serato**.
@@ -94,6 +119,9 @@ Do not edit the build output by hand.
 generated test tracks and takes a screenshot; `tools/make-template.sh` prepares the settings/library once.
 Needs: Xvfb, xwd, ImageMagick, xdotool, `flatpak install flathub org.mixxx.Mixxx`, and
 `flatpak override --user --filesystem=<this repo> org.mixxx.Mixxx`.
+`THEME=light` or `dark` picks the desktop's colour scheme, `NOFS=1` leaves full screen so the menu bar shows, and
+`SHOTS="name:xdotool commands|..."` takes more screenshots in the same run (open menus are pasted into the picture).
+Check both themes after any change to the style sheet.
 `DRAG="x1 y1 x2 y2"` drags with the mouse before the screenshot (screen pixels): that is how dropping a library
 track on a deck is tested. Every deck's platter and header are `TrackWidgetGroup`s so a dropped track loads there.
 

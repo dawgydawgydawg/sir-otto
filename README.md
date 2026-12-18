@@ -63,6 +63,7 @@ paddles, the NEEDLE strip, loading from the hardware, and the Serato-style scree
 |---|---|
 | **Not finished** | The Rane ONE's **SAMPLER** and **SLICER** pad modes. |
 | **Not tested yet** | Some of the Rane ONE's **front and rear panel** controls, and parts of the **SCROLL/LOAD** knob. |
+| **Not tested with records** | The skin's **ABS / REL / INT** buttons (vinyl control, DVS) work on screen, but nobody here has timecode records to play through them. |
 | **Next** | The Numark NS7 mapping goes back on the test bench: it needs more testing and fixes. |
 
 ## What works today
